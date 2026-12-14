@@ -1,0 +1,9 @@
+{
+  "name": "Esquadrão Baixada 16-Bit",
+  "short_name": "Baixada 16-Bit",
+  "start_url": "./src/index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#090d16",
+  "theme_color": "#0f172a"
+}

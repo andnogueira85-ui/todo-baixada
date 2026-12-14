@@ -37,8 +37,7 @@ const state = {
     frame: 0,
     action: "idle",
     isMoving: false,
-    comboStep: 0,
-    slashAngle: 0
+    comboStep: 0
   },
   enemies: [],
   projectiles: [],
@@ -120,8 +119,8 @@ function addSlashArc(x, y, dir, color, step, isAndressa = false) {
     step,
     isAndressa,
     angle: angles[(step - 1) % angles.length],
-    life: step === 3 ? 0.24 : 0.16,
-    maxLife: step === 3 ? 0.24 : 0.16
+    life: step === 3 ? 0.26 : 0.18,
+    maxLife: step === 3 ? 0.26 : 0.18
   });
 }
 
@@ -155,14 +154,19 @@ function handlePlayerHit(dmg, dir) {
 
 function advanceComboStep() {
   state.attackChain = (state.attackChain % 3) + 1;
-  state.attackChainTimer = 0.72;
+  state.attackChainTimer = 0.85;
   state.player.comboStep = state.attackChain;
   return state.attackChain;
 }
 
 function performAttack() {
   audio.unlock();
+  if (state.phase === "intro") {
+    state.phase = "combat";
+    return;
+  }
   if (state.phase !== "combat") return;
+
   const hero = HEROES[state.heroIdx];
   const w = WEAPONS[state.weaponKey];
   const dir = state.player.flip ? -1 : 1;
@@ -197,8 +201,8 @@ function performAttack() {
 
     const hitCount = isPriscilaDouble ? 2 : 1;
     state.enemies.forEach((e) => {
-      const inFront = (e.x - state.player.x) * dir >= -20;
-      if (inFront && Math.abs(e.x - state.player.x) <= w.range && Math.abs(e.y - state.player.y) <= 65) {
+      const inFront = (e.x - state.player.x) * dir >= -25;
+      if (inFront && Math.abs(e.x - state.player.x) <= w.range && Math.abs(e.y - state.player.y) <= 75) {
         registerHit(e, w.damage * heroMult * comboStepMult * hitCount, dir, 150 * step, knockPush);
       }
     });
@@ -207,18 +211,17 @@ function performAttack() {
       state.ammo -= 1;
       if (state.ammo <= 0) selectWeapon("melee");
     }
-    state.player.animTimer = 0.24;
+    state.player.animTimer = 0.26;
     return;
   }
 
-  // Ataques corpo a corpo personalizados por personagem + combo de 3 golpes
   state.player.action = "attack";
   audio.hit();
 
   if (hero.id === "andressa") {
     const slashColor = step === 3 ? "#f43f5e" : "#fb7185";
-    const reachX = step === 3 ? 165 : 135;
-    const reachY = step === 3 ? 68 : 56;
+    const reachX = step === 3 ? 175 : 145;
+    const reachY = step === 3 ? 75 : 65;
     const dmg = w.damage * 1.35 * comboStepMult;
     state.player.x = Math.max(80, Math.min(1180, state.player.x + dir * (step === 3 ? 28 : 12)));
     addSlashArc(state.player.x + dir * 56, state.player.y - 68 + state.player.z, dir, slashColor, step, true);
@@ -235,8 +238,8 @@ function performAttack() {
     });
   } else if (hero.id === "adrielly") {
     const muayColor = step === 3 ? "#ec4899" : "#f472b6";
-    const reachX = step === 3 ? 160 : 130;
-    const reachY = step === 3 ? 72 : 58;
+    const reachX = step === 3 ? 170 : 140;
+    const reachY = step === 3 ? 78 : 66;
     const dmg = w.damage * 1.45 * comboStepMult;
     state.player.x = Math.max(80, Math.min(1180, state.player.x + dir * (step === 3 ? 32 : 14)));
     addSlashArc(state.player.x + dir * 54, state.player.y - 66 + state.player.z, dir, muayColor, step, false);
@@ -257,8 +260,8 @@ function performAttack() {
     spawnBurst(state.player.x + dir * 56, state.player.y - 68 + state.player.z, "#38bdf8", step === 3 ? 14 : 8);
     if (step === 3) showBanner("IMPACTO PESADO PRISCILA!", "#38bdf8", 0.75);
     state.enemies.forEach((e) => {
-      const inFront = (e.x - state.player.x) * dir >= -25;
-      if (inFront && Math.abs(e.x - state.player.x) <= 132 && Math.abs(e.y - state.player.y) <= 60) {
+      const inFront = (e.x - state.player.x) * dir >= -30;
+      if (inFront && Math.abs(e.x - state.player.x) <= 145 && Math.abs(e.y - state.player.y) <= 68) {
         registerHit(e, dmg, dir, 125 * step, knockPush + 35);
       }
     });
@@ -268,19 +271,24 @@ function performAttack() {
     spawnBurst(state.player.x + dir * 54, state.player.y - 68 + state.player.z, "#facc15", step === 3 ? 12 : 7);
     if (step === 3) showBanner("COMBO 3x ANDERSON!", "#facc15", 0.75);
     state.enemies.forEach((e) => {
-      const inFront = (e.x - state.player.x) * dir >= -25;
-      if (inFront && Math.abs(e.x - state.player.x) <= 122 && Math.abs(e.y - state.player.y) <= 56) {
+      const inFront = (e.x - state.player.x) * dir >= -30;
+      if (inFront && Math.abs(e.x - state.player.x) <= 135 && Math.abs(e.y - state.player.y) <= 65) {
         registerHit(e, dmg, dir, 110 * step, knockPush);
       }
     });
   }
 
-  state.player.animTimer = step === 3 ? 0.3 : 0.22;
+  state.player.animTimer = step === 3 ? 0.32 : 0.25;
 }
 
 function performSpecial() {
   audio.unlock();
+  if (state.phase === "intro") {
+    state.phase = "combat";
+    return;
+  }
   if (state.phase !== "combat") return;
+
   const hero = HEROES[state.heroIdx];
   const relic = SPECIAL_RELICS[state.relicIdx];
   const dir = state.player.flip ? -1 : 1;
@@ -330,6 +338,10 @@ function performSpecial() {
 }
 
 function jump() {
+  if (state.phase === "intro") {
+    state.phase = "combat";
+    return;
+  }
   if (state.phase === "combat" && state.player.z === 0) {
     state.player.vz = -520;
   }
@@ -382,7 +394,7 @@ function advanceFlow() {
 
 function update(dt) {
   const hero = HEROES[state.heroIdx];
-  const speedScale = hero.stats.speed / 75;
+  const speedScale = (hero.stats?.speed || 75) / 75;
   let vx = 0, vy = 0;
 
   const left = state.keys.has("ArrowLeft") || state.keys.has("KeyA");
@@ -390,16 +402,20 @@ function update(dt) {
   const up = state.keys.has("ArrowUp") || state.keys.has("KeyW");
   const down = state.keys.has("ArrowDown") || state.keys.has("KeyS");
 
+  if (state.phase === "intro" && (left || right || up || down)) {
+    state.phase = "combat";
+  }
+
   if (left) {
-    vx = -260 * speedScale;
+    vx = -290 * speedScale;
     state.player.flip = true;
   }
   if (right) {
-    vx = 260 * speedScale;
+    vx = 290 * speedScale;
     state.player.flip = false;
   }
-  if (up) vy = -165 * speedScale;
-  if (down) vy = 165 * speedScale;
+  if (up) vy = -180 * speedScale;
+  if (down) vy = 180 * speedScale;
 
   state.player.isMoving = vx !== 0 || vy !== 0;
 
@@ -533,11 +549,23 @@ function drawPlayer() {
     ctx.fillStyle = fallbackColors[hero.id] || "#38bdf8";
     ctx.fillRect(px + 34, py + 24, 68, 110);
   }
+
+  // Indicador visual claro de golpe ativo no corpo do personagem mesmo sem sprite recortado
+  if (state.player.action === "attack" || state.player.action === "special") {
+    const dir = state.player.flip ? -1 : 1;
+    const accent = hero.id === "andressa" ? "#fb7185" : hero.id === "adrielly" ? "#f472b6" : hero.id === "priscila" ? "#38bdf8" : "#facc15";
+    ctx.save();
+    ctx.fillStyle = accent;
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    ctx.arc(state.player.x + dir * 56, py + 76, state.player.action === "special" ? 30 : 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 }
 
 function drawVisualHud(stage, hero, relic) {
   ctx.save();
-  // Barra de vida do herói no canto superior esquerdo do canvas
   const barX = 24;
   const barY = 18;
   const barW = 240;
@@ -559,7 +587,6 @@ function drawVisualHud(stage, hero, relic) {
   ctx.font = "bold 12px system-ui";
   ctx.fillText(`${hero.name.toUpperCase()} • ${hero.tag.split("•")[1]?.trim() || "AÇÃO"}`, barX, barY + barH + 14);
 
-  // Badge de combo e passo do golpe (1/3, 2/3, 3/3)
   if (state.combo > 0 || state.attackChain > 0) {
     ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
     ctx.fillRect(barX, barY + 42, 220, 28);
@@ -572,7 +599,6 @@ function drawVisualHud(stage, hero, relic) {
     );
   }
 
-  // Barra de vida do chefão ativo no topo central
   const boss = state.enemies.find((e) => e.isBoss);
   if (boss && state.phase === "combat") {
     const bw = 360;
@@ -597,7 +623,6 @@ function drawVisualHud(stage, hero, relic) {
     ctx.fillText(`CHEFÃO: ${(boss.name || stage.bossName).toUpperCase()}`, bx, by + bh + 13);
   }
 
-  // Banner rápido de golpe especial / arma / relíquia
   if (state.bannerTimer > 0 && state.bannerText) {
     const alpha = Math.min(1, state.bannerTimer * 1.4);
     ctx.globalAlpha = alpha;
@@ -614,7 +639,6 @@ function drawVisualHud(stage, hero, relic) {
     ctx.globalAlpha = 1;
   }
 
-  // Rodapé discreto com atalhos e relíquia
   ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
   ctx.fillRect(24, canvas.height - 46, 520, 26);
   ctx.fillStyle = "#cbd5e1";
@@ -685,7 +709,6 @@ function render() {
     }
   });
 
-  // Efeitos de corte (Andressa) e impacto/arco de golpe
   state.slashEffects.forEach((sl) => {
     const ratio = Math.max(0, sl.life / sl.maxLife);
     ctx.save();
@@ -753,25 +776,58 @@ function render() {
   ctx.restore();
 }
 
+function bindTouchPad(selector, code) {
+  const btn = document.querySelector(selector);
+  if (!btn) return;
+  const press = (e) => {
+    e.preventDefault();
+    audio.unlock();
+    if (state.phase === "intro") state.phase = "combat";
+    state.keys.add(code);
+    btn.classList.add("active");
+  };
+  const release = () => {
+    state.keys.delete(code);
+    btn.classList.remove("active");
+  };
+  btn.addEventListener("pointerdown", press);
+  btn.addEventListener("touchstart", press, { passive: false });
+  ["pointerup", "pointerleave", "pointercancel", "touchend", "touchcancel"].forEach((ev) =>
+    btn.addEventListener(ev, release)
+  );
+}
+
 document.querySelectorAll(".t-btn[data-key]").forEach((btn) => {
   const k = btn.dataset.key;
-  btn.addEventListener("pointerdown", (e) => { e.preventDefault(); audio.unlock(); state.keys.add(k); btn.classList.add("active"); });
-  ["pointerup", "pointerleave", "pointercancel"].forEach((ev) =>
-    btn.addEventListener(ev, () => { state.keys.delete(k); btn.classList.remove("active"); })
-  );
+  bindTouchPad(`.t-btn[data-key="${k}"]`, k);
 });
-document.getElementById("btnAttack").addEventListener("pointerdown", (e) => { e.preventDefault(); performAttack(); });
-document.getElementById("btnSpecial").addEventListener("pointerdown", (e) => { e.preventDefault(); performSpecial(); });
-document.getElementById("btnJump").addEventListener("pointerdown", (e) => { e.preventDefault(); audio.unlock(); jump(); });
-document.getElementById("btnChar").addEventListener("click", () => {
+
+const btnAttack = document.getElementById("btnAttack");
+const btnSpecial = document.getElementById("btnSpecial");
+const btnJump = document.getElementById("btnJump");
+
+if (btnAttack) {
+  btnAttack.addEventListener("pointerdown", (e) => { e.preventDefault(); performAttack(); });
+  btnAttack.addEventListener("touchstart", (e) => { e.preventDefault(); performAttack(); }, { passive: false });
+}
+if (btnSpecial) {
+  btnSpecial.addEventListener("pointerdown", (e) => { e.preventDefault(); performSpecial(); });
+  btnSpecial.addEventListener("touchstart", (e) => { e.preventDefault(); performSpecial(); }, { passive: false });
+}
+if (btnJump) {
+  btnJump.addEventListener("pointerdown", (e) => { e.preventDefault(); audio.unlock(); jump(); });
+  btnJump.addEventListener("touchstart", (e) => { e.preventDefault(); audio.unlock(); jump(); }, { passive: false });
+}
+
+document.getElementById("btnChar")?.addEventListener("click", () => {
   state.heroIdx = (state.heroIdx + 1) % HEROES.length;
   selectWeapon(HEROES[state.heroIdx].defaultWeapon);
 });
-document.getElementById("btnAudio").addEventListener("click", (e) => {
+document.getElementById("btnAudio")?.addEventListener("click", (e) => {
   const muted = audio.toggleMute();
   e.target.textContent = muted ? "SOM: OFF" : "SOM: ON";
 });
-document.getElementById("btnSkip").addEventListener("click", () => advanceFlow());
+document.getElementById("btnSkip")?.addEventListener("click", () => advanceFlow());
 
 window.addEventListener("keydown", (e) => {
   state.keys.add(e.code);

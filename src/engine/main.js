@@ -18,7 +18,12 @@ const state = {
   relicIdx: 0,
   combo: 0,
   comboTimer: 0,
+  attackChain: 0,
+  attackChainTimer: 0,
   shakeTimer: 0,
+  bannerTimer: 0,
+  bannerText: "",
+  bannerColor: "#fbbf24",
   player: {
     x: 240,
     y: 540,
@@ -31,14 +36,23 @@ const state = {
     animTimer: 0,
     frame: 0,
     action: "idle",
-    isMoving: false
+    isMoving: false,
+    comboStep: 0,
+    slashAngle: 0
   },
   enemies: [],
   projectiles: [],
+  slashEffects: [],
   particles: [],
   keys: new Set(),
   assets: {}
 };
+
+function showBanner(text, color = "#fbbf24", duration = 1.1) {
+  state.bannerText = text;
+  state.bannerColor = color;
+  state.bannerTimer = duration;
+}
 
 async function initAssets() {
   const stage = STAGES[state.stageIdx];
@@ -64,17 +78,21 @@ function spawnWave() {
     { x: 1130, y: 555, hp: 170 + hpBoost * 2, maxHp: 170 + hpBoost * 2, isBoss: true, name: stage.bossName, frame: 0, flip: true, hurtTimer: 0, attackCooldown: 1.2 }
   ];
   state.projectiles = [];
+  state.slashEffects = [];
   state.particles = [];
 }
 
 function selectWeapon(key) {
   state.weaponKey = key;
   state.ammo = WEAPONS[key].ammo;
+  showBanner(`ARMA: ${WEAPONS[key].label.toUpperCase()}`, "#38bdf8", 0.9);
 }
 
 function cycleRelic() {
   state.relicIdx = (state.relicIdx + 1) % SPECIAL_RELICS.length;
+  const relic = SPECIAL_RELICS[state.relicIdx];
   spawnBurst(state.player.x, state.player.y - 70, "#fbbf24", 10);
+  showBanner(`RELÍQUIA: ${relic.name.toUpperCase()}`, "#fbbf24", 1.0);
 }
 
 function spawnBurst(x, y, color, count = 8) {
@@ -92,15 +110,31 @@ function spawnBurst(x, y, color, count = 8) {
   }
 }
 
-function registerHit(enemy, damage, dir, basePoints) {
+function addSlashArc(x, y, dir, color, step, isAndressa = false) {
+  const angles = [-0.55, 0.45, 0];
+  state.slashEffects.push({
+    x,
+    y,
+    dir,
+    color,
+    step,
+    isAndressa,
+    angle: angles[(step - 1) % angles.length],
+    life: step === 3 ? 0.24 : 0.16,
+    maxLife: step === 3 ? 0.24 : 0.16
+  });
+}
+
+function registerHit(enemy, damage, dir, basePoints, knockPush = 140) {
   state.combo += 1;
-  state.comboTimer = 2.2;
-  const comboMult = 1 + Math.min(state.combo - 1, 10) * 0.1;
+  state.comboTimer = 2.4;
+  const comboMult = 1 + Math.min(state.combo - 1, 10) * 0.12;
   enemy.hp -= Math.round(damage * comboMult);
-  enemy.hurtTimer = 0.18;
+  enemy.hurtTimer = 0.2;
   enemy.knockDir = dir;
+  enemy.knockSpeed = knockPush;
   state.score += Math.round(basePoints * comboMult);
-  spawnBurst(enemy.x, enemy.y - 65, enemy.isBoss ? "#fbbf24" : "#38bdf8", 7);
+  spawnBurst(enemy.x, enemy.y - 65, enemy.isBoss ? "#fbbf24" : "#38bdf8", knockPush > 200 ? 13 : 7);
 }
 
 function handlePlayerHit(dmg, dir) {
@@ -110,11 +144,20 @@ function handlePlayerHit(dmg, dir) {
   p.invulnTimer = 0.65;
   p.x = Math.max(80, Math.min(1180, p.x - dir * 32));
   state.combo = 0;
+  state.attackChain = 0;
+  state.player.comboStep = 0;
   state.shakeTimer = 0.16;
   spawnBurst(p.x, p.y - 60, "#ef4444", 9);
   if (p.hp <= 0) {
     state.phase = "gameover";
   }
+}
+
+function advanceComboStep() {
+  state.attackChain = (state.attackChain % 3) + 1;
+  state.attackChainTimer = 0.72;
+  state.player.comboStep = state.attackChain;
+  return state.attackChain;
 }
 
 function performAttack() {
@@ -123,38 +166,40 @@ function performAttack() {
   const hero = HEROES[state.heroIdx];
   const w = WEAPONS[state.weaponKey];
   const dir = state.player.flip ? -1 : 1;
-
-  if (hero.id === "adrielly" && state.weaponKey === "melee") {
-    state.player.action = "attack";
-    audio.hit();
-    spawnBurst(state.player.x + dir * 58, state.player.y - 66 + state.player.z, "#f472b6", 10);
-    state.enemies.forEach((e) => {
-      const inFront = (e.x - state.player.x) * dir >= -25;
-      if (inFront && Math.abs(e.x - state.player.x) <= 135 && Math.abs(e.y - state.player.y) <= 60) {
-        registerHit(e, w.damage * 1.45, dir, 120);
-      }
-    });
-    state.player.animTimer = 0.25;
-    return;
-  }
+  const step = advanceComboStep();
+  const comboStepMult = step === 1 ? 1.0 : step === 2 ? 1.25 : 1.75;
+  const knockPush = step === 3 ? 320 : step === 2 ? 185 : 120;
 
   if (state.weaponKey !== "melee" && state.ammo > 0) {
     state.player.action = "shoot";
-    const mult = hero.id === "anderson" ? 1.5 : 1.0;
+    const isPriscilaDouble = hero.id === "priscila" && step === 3;
+    const heroMult = hero.id === "anderson" ? 1.5 : hero.id === "priscila" ? 1.25 : 1.0;
     audio.shot(state.weaponKey);
 
     state.projectiles.push({
       x: state.player.x + dir * 42,
       y: state.player.y - 68 + state.player.z,
-      vx: dir * 720,
+      vx: dir * 740,
       life: 0.45,
       color: state.weaponKey === "shotgun" ? "#fb923c" : "#fde047"
     });
 
+    if (isPriscilaDouble) {
+      state.projectiles.push({
+        x: state.player.x + dir * 42,
+        y: state.player.y - 52 + state.player.z,
+        vx: dir * 740,
+        life: 0.45,
+        color: "#38bdf8"
+      });
+      showBanner("TIRO DUPLO TÁTICO!", "#38bdf8", 0.7);
+    }
+
+    const hitCount = isPriscilaDouble ? 2 : 1;
     state.enemies.forEach((e) => {
       const inFront = (e.x - state.player.x) * dir >= -20;
       if (inFront && Math.abs(e.x - state.player.x) <= w.range && Math.abs(e.y - state.player.y) <= 65) {
-        registerHit(e, w.damage * mult, dir, 150);
+        registerHit(e, w.damage * heroMult * comboStepMult * hitCount, dir, 150 * step, knockPush);
       }
     });
 
@@ -162,43 +207,124 @@ function performAttack() {
       state.ammo -= 1;
       if (state.ammo <= 0) selectWeapon("melee");
     }
-  } else {
-    state.player.action = "attack";
-    audio.hit();
-    const strBonus = hero.id === "priscila" ? 1.6 : hero.id === "adrielly" ? 1.3 : 1.0;
+    state.player.animTimer = 0.24;
+    return;
+  }
+
+  // Ataques corpo a corpo personalizados por personagem + combo de 3 golpes
+  state.player.action = "attack";
+  audio.hit();
+
+  if (hero.id === "andressa") {
+    const slashColor = step === 3 ? "#f43f5e" : "#fb7185";
+    const reachX = step === 3 ? 165 : 135;
+    const reachY = step === 3 ? 68 : 56;
+    const dmg = w.damage * 1.35 * comboStepMult;
+    state.player.x = Math.max(80, Math.min(1180, state.player.x + dir * (step === 3 ? 28 : 12)));
+    addSlashArc(state.player.x + dir * 56, state.player.y - 68 + state.player.z, dir, slashColor, step, true);
+    spawnBurst(state.player.x + dir * 64, state.player.y - 68 + state.player.z, slashColor, step === 3 ? 14 : 8);
+    if (step === 3) {
+      state.shakeTimer = 0.14;
+      showBanner("CORTE FINAL DA NAVALHA!", "#fb7185", 0.75);
+    }
+    state.enemies.forEach((e) => {
+      const inFront = (e.x - state.player.x) * dir >= -30;
+      if (inFront && Math.abs(e.x - state.player.x) <= reachX && Math.abs(e.y - state.player.y) <= reachY) {
+        registerHit(e, dmg, dir, 130 * step, knockPush);
+      }
+    });
+  } else if (hero.id === "adrielly") {
+    const muayColor = step === 3 ? "#ec4899" : "#f472b6";
+    const reachX = step === 3 ? 160 : 130;
+    const reachY = step === 3 ? 72 : 58;
+    const dmg = w.damage * 1.45 * comboStepMult;
+    state.player.x = Math.max(80, Math.min(1180, state.player.x + dir * (step === 3 ? 32 : 14)));
+    addSlashArc(state.player.x + dir * 54, state.player.y - 66 + state.player.z, dir, muayColor, step, false);
+    spawnBurst(state.player.x + dir * 60, state.player.y - 66 + state.player.z, muayColor, step === 3 ? 15 : 9);
+    if (step === 3) {
+      state.shakeTimer = 0.15;
+      showBanner("CHUTÃO ALTO MUAY THAI!", "#f472b6", 0.75);
+    }
+    state.enemies.forEach((e) => {
+      const inFront = (e.x - state.player.x) * dir >= -30;
+      if (inFront && Math.abs(e.x - state.player.x) <= reachX && Math.abs(e.y - state.player.y) <= reachY) {
+        registerHit(e, dmg, dir, 135 * step, knockPush + 40);
+      }
+    });
+  } else if (hero.id === "priscila") {
+    const dmg = w.damage * 1.6 * comboStepMult;
+    addSlashArc(state.player.x + dir * 52, state.player.y - 68 + state.player.z, dir, "#38bdf8", step, false);
+    spawnBurst(state.player.x + dir * 56, state.player.y - 68 + state.player.z, "#38bdf8", step === 3 ? 14 : 8);
+    if (step === 3) showBanner("IMPACTO PESADO PRISCILA!", "#38bdf8", 0.75);
     state.enemies.forEach((e) => {
       const inFront = (e.x - state.player.x) * dir >= -25;
-      if (inFront && Math.abs(e.x - state.player.x) <= 120 && Math.abs(e.y - state.player.y) <= 55) {
-        registerHit(e, w.damage * strBonus, dir, 100);
+      if (inFront && Math.abs(e.x - state.player.x) <= 132 && Math.abs(e.y - state.player.y) <= 60) {
+        registerHit(e, dmg, dir, 125 * step, knockPush + 35);
+      }
+    });
+  } else {
+    const dmg = w.damage * comboStepMult;
+    addSlashArc(state.player.x + dir * 50, state.player.y - 68 + state.player.z, dir, "#facc15", step, false);
+    spawnBurst(state.player.x + dir * 54, state.player.y - 68 + state.player.z, "#facc15", step === 3 ? 12 : 7);
+    if (step === 3) showBanner("COMBO 3x ANDERSON!", "#facc15", 0.75);
+    state.enemies.forEach((e) => {
+      const inFront = (e.x - state.player.x) * dir >= -25;
+      if (inFront && Math.abs(e.x - state.player.x) <= 122 && Math.abs(e.y - state.player.y) <= 56) {
+        registerHit(e, dmg, dir, 110 * step, knockPush);
       }
     });
   }
-  state.player.animTimer = 0.25;
+
+  state.player.animTimer = step === 3 ? 0.3 : 0.22;
 }
 
 function performSpecial() {
   audio.unlock();
   if (state.phase !== "combat") return;
+  const hero = HEROES[state.heroIdx];
   const relic = SPECIAL_RELICS[state.relicIdx];
   const dir = state.player.flip ? -1 : 1;
   state.player.action = "special";
   state.player.animTimer = 0.48;
-  state.player.invulnTimer = Math.max(state.player.invulnTimer, 0.5);
+  state.player.invulnTimer = Math.max(state.player.invulnTimer, 0.55);
   state.shakeTimer = 0.25;
+
+  let dmg = 65;
+  let color = "#a855f7";
+  let label = hero.specialName.toUpperCase();
 
   if (relic?.id === "logan_2013") {
     audio.loganHorn();
-    state.player.x = Math.max(100, Math.min(1160, state.player.x + dir * 150));
+    state.player.x = Math.max(100, Math.min(1160, state.player.x + dir * 165));
+    color = "#38bdf8";
+    dmg = 75;
+    label = "LOGAN 2013 TURBO!";
+  } else if (relic?.id === "chinelao") {
+    audio.special();
+    color = "#f97316";
+    dmg = 70;
+    label = "CHINELÃO SÔNICO!";
   } else {
     audio.special();
+    if (hero.id === "andressa") {
+      color = "#fb7185";
+      dmg = 72;
+    } else if (hero.id === "adrielly") {
+      color = "#f472b6";
+      dmg = 72;
+    } else if (hero.id === "priscila") {
+      color = "#38bdf8";
+      dmg = 70;
+    }
   }
 
-  const color = relic?.id === "logan_2013" ? "#38bdf8" : relic?.id === "chinelao" ? "#f97316" : "#a855f7";
-  spawnBurst(state.player.x + dir * 60, state.player.y - 65, color, 18);
+  addSlashArc(state.player.x + dir * 64, state.player.y - 68 + state.player.z, dir, color, 3, hero.id === "andressa");
+  spawnBurst(state.player.x + dir * 60, state.player.y - 65, color, 20);
+  showBanner(label, color, 1.0);
 
   state.enemies.forEach((e) => {
-    if (Math.abs(e.x - state.player.x) <= 280 && Math.abs(e.y - state.player.y) <= 95) {
-      registerHit(e, 60, dir, 250);
+    if (Math.abs(e.x - state.player.x) <= 290 && Math.abs(e.y - state.player.y) <= 95) {
+      registerHit(e, dmg, dir, 250, 340);
     }
   });
 }
@@ -213,6 +339,8 @@ function restartGame() {
   state.stageIdx = 0;
   state.score = 0;
   state.combo = 0;
+  state.attackChain = 0;
+  state.player.comboStep = 0;
   state.player.hp = state.player.maxHp;
   state.player.x = 240;
   state.player.y = 540;
@@ -296,6 +424,15 @@ function update(dt) {
   }
   if (state.player.invulnTimer > 0) state.player.invulnTimer -= dt;
   if (state.shakeTimer > 0) state.shakeTimer -= dt;
+  if (state.bannerTimer > 0) state.bannerTimer -= dt;
+
+  if (state.attackChainTimer > 0) {
+    state.attackChainTimer -= dt;
+    if (state.attackChainTimer <= 0) {
+      state.attackChain = 0;
+      state.player.comboStep = 0;
+    }
+  }
 
   if (state.comboTimer > 0) {
     state.comboTimer -= dt;
@@ -307,6 +444,11 @@ function update(dt) {
     pr.life -= dt;
   });
   state.projectiles = state.projectiles.filter((pr) => pr.life > 0);
+
+  state.slashEffects.forEach((sl) => {
+    sl.life -= dt;
+  });
+  state.slashEffects = state.slashEffects.filter((sl) => sl.life > 0);
 
   state.particles.forEach((pt) => {
     pt.x += pt.vx * dt;
@@ -326,9 +468,25 @@ function update(dt) {
   const relic = SPECIAL_RELICS[state.relicIdx];
   const ammoLabel = Number.isFinite(state.ammo) ? ` (${state.ammo})` : "";
   const comboLabel = state.combo > 1 ? ` • ${state.combo}x COMBO` : "";
+  const stepLabel = state.attackChain > 0 ? ` • HIT ${state.attackChain}/3` : "";
   document.getElementById("hudStage").textContent = `FASE ${stage.number}: ${stage.title}`;
-  document.getElementById("hudHero").textContent = `${hero.name.toUpperCase()} • HP ${state.player.hp}% • ${WEAPONS[state.weaponKey].label}${ammoLabel} • ${relic.name}`;
+  document.getElementById("hudHero").textContent = `${hero.name.toUpperCase()} • HP ${state.player.hp}% • ${WEAPONS[state.weaponKey].label}${ammoLabel} • ${relic.name}${stepLabel}`;
   document.getElementById("hudScore").textContent = `PONTOS: ${String(state.score).padStart(6, "0")}${comboLabel}`;
+}
+
+function drawPlayerAura(hero, px, py) {
+  const accentMap = {
+    anderson: "rgba(250, 204, 21, 0.22)",
+    priscila: "rgba(56, 189, 248, 0.24)",
+    andressa: "rgba(251, 113, 133, 0.28)",
+    adrielly: "rgba(244, 114, 182, 0.28)"
+  };
+  ctx.save();
+  ctx.fillStyle = accentMap[hero.id] || "rgba(56, 189, 248, 0.2)";
+  ctx.beginPath();
+  ctx.ellipse(state.player.x, py + 76, 48, 62, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 }
 
 function drawPlayer() {
@@ -345,6 +503,8 @@ function drawPlayer() {
   if (state.player.invulnTimer > 0 && Math.floor(state.player.invulnTimer * 20) % 2 === 0) {
     return;
   }
+
+  drawPlayerAura(hero, px, py);
 
   let drawn = false;
   if (hero.id === "anderson" && state.assets.andersonSheet) {
@@ -364,21 +524,114 @@ function drawPlayer() {
   }
 
   if (!drawn) {
-    ctx.fillStyle = hero.id === "adrielly" ? "#f472b6" : "#38bdf8";
+    const fallbackColors = {
+      anderson: "#facc15",
+      priscila: "#38bdf8",
+      andressa: "#fb7185",
+      adrielly: "#f472b6"
+    };
+    ctx.fillStyle = fallbackColors[hero.id] || "#38bdf8";
     ctx.fillRect(px + 34, py + 24, 68, 110);
   }
+}
 
-  if (state.player.action === "attack") {
-    const dir = state.player.flip ? -1 : 1;
-    ctx.fillStyle = hero.id === "adrielly" ? "rgba(244, 114, 182, 0.72)" : "rgba(250, 204, 21, 0.65)";
-    ctx.beginPath();
-    ctx.arc(state.player.x + dir * 56, py + 74, 26, 0, Math.PI * 2);
-    ctx.fill();
+function drawVisualHud(stage, hero, relic) {
+  ctx.save();
+  // Barra de vida do herói no canto superior esquerdo do canvas
+  const barX = 24;
+  const barY = 18;
+  const barW = 240;
+  const barH = 16;
+  const hpRatio = Math.max(0, Math.min(1, state.player.hp / state.player.maxHp));
+
+  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+  ctx.fillRect(barX - 4, barY - 4, barW + 8, barH + 26);
+  ctx.strokeStyle = "#475569";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(barX - 4, barY - 4, barW + 8, barH + 26);
+
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(barX, barY, barW, barH);
+  ctx.fillStyle = hpRatio > 0.35 ? "#22c55e" : "#ef4444";
+  ctx.fillRect(barX, barY, barW * hpRatio, barH);
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 12px system-ui";
+  ctx.fillText(`${hero.name.toUpperCase()} • ${hero.tag.split("•")[1]?.trim() || "AÇÃO"}`, barX, barY + barH + 14);
+
+  // Badge de combo e passo do golpe (1/3, 2/3, 3/3)
+  if (state.combo > 0 || state.attackChain > 0) {
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.fillRect(barX, barY + 42, 220, 28);
+    ctx.fillStyle = state.attackChain === 3 ? "#fbbf24" : "#f472b6";
+    ctx.font = "bold 13px system-ui";
+    ctx.fillText(
+      `COMBO ${state.combo}x  |  GOLPE ${Math.max(1, state.attackChain)}/3`,
+      barX + 10,
+      barY + 61
+    );
   }
+
+  // Barra de vida do chefão ativo no topo central
+  const boss = state.enemies.find((e) => e.isBoss);
+  if (boss && state.phase === "combat") {
+    const bw = 360;
+    const bh = 14;
+    const bx = (canvas.width - bw) / 2;
+    const by = 18;
+    const bRatio = Math.max(0, Math.min(1, boss.hp / boss.maxHp));
+
+    ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+    ctx.fillRect(bx - 6, by - 4, bw + 12, bh + 24);
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx - 6, by - 4, bw + 12, bh + 24);
+
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = "#f59e0b";
+    ctx.fillRect(bx, by, bw * bRatio, bh);
+
+    ctx.fillStyle = "#fde68a";
+    ctx.font = "bold 12px system-ui";
+    ctx.fillText(`CHEFÃO: ${(boss.name || stage.bossName).toUpperCase()}`, bx, by + bh + 13);
+  }
+
+  // Banner rápido de golpe especial / arma / relíquia
+  if (state.bannerTimer > 0 && state.bannerText) {
+    const alpha = Math.min(1, state.bannerTimer * 1.4);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = "rgba(9, 13, 22, 0.86)";
+    ctx.fillRect(canvas.width / 2 - 210, 82, 420, 40);
+    ctx.strokeStyle = state.bannerColor;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(canvas.width / 2 - 210, 82, 420, 40);
+    ctx.fillStyle = state.bannerColor;
+    ctx.font = "bold 17px system-ui";
+    ctx.textAlign = "center";
+    ctx.fillText(state.bannerText, canvas.width / 2, 108);
+    ctx.textAlign = "left";
+    ctx.globalAlpha = 1;
+  }
+
+  // Rodapé discreto com atalhos e relíquia
+  ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+  ctx.fillRect(24, canvas.height - 46, 520, 26);
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "12px system-ui";
+  ctx.fillText(
+    `Relíquia: ${relic.name} (R)  •  Armas: 1 Pistola / 2 Escopeta / 3 Fuzil  •  Golpe: Z/Espaço  •  Especial: X`,
+    34,
+    canvas.height - 29
+  );
+  ctx.restore();
 }
 
 function render() {
   const stage = STAGES[state.stageIdx];
+  const hero = HEROES[state.heroIdx];
+  const relic = SPECIAL_RELICS[state.relicIdx];
+
   ctx.save();
   if (state.shakeTimer > 0) {
     ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
@@ -432,6 +685,28 @@ function render() {
     }
   });
 
+  // Efeitos de corte (Andressa) e impacto/arco de golpe
+  state.slashEffects.forEach((sl) => {
+    const ratio = Math.max(0, sl.life / sl.maxLife);
+    ctx.save();
+    ctx.translate(sl.x, sl.y);
+    ctx.scale(sl.dir, 1);
+    ctx.rotate(sl.angle);
+    ctx.globalAlpha = ratio;
+    ctx.strokeStyle = sl.color;
+    ctx.lineWidth = sl.isAndressa ? (sl.step === 3 ? 9 : 6) : 5;
+    ctx.beginPath();
+    ctx.arc(0, 0, sl.step === 3 ? 46 : 34, -0.85, 0.85);
+    ctx.stroke();
+    if (sl.isAndressa) {
+      ctx.beginPath();
+      ctx.moveTo(-26, -18);
+      ctx.lineTo(34, 18);
+      ctx.stroke();
+    }
+    ctx.restore();
+  });
+
   state.projectiles.forEach((pr) => {
     ctx.fillStyle = pr.color;
     ctx.fillRect(pr.x - 10, pr.y - 3, 20, 6);
@@ -443,6 +718,8 @@ function render() {
     ctx.fillRect(pt.x - 4, pt.y - 4, 8, 8);
     ctx.globalAlpha = 1;
   });
+
+  drawVisualHud(stage, hero, relic);
 
   if (state.phase === "intro") {
     ctx.fillStyle = "rgba(9, 13, 22, 0.72)";

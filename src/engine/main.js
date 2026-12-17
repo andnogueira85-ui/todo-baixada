@@ -15,11 +15,6 @@ const Z_HIT_TOLERANCE = 38;
 const GRAVITY = 1650;
 const WORLD_WIDTH = 2560;
 
-// Quadros usados em cada ação (0 a 5). Ajuste conforme a sua folha de sprites.
-const HERO_ANIM = { idle: [0], walk: [0, 1], jump: [1], combo: [2], signature: [2], special: [2] };
-const ENEMY_ANIM = { idle: [0], walk: [0, 1], attack: [1], hurt: [2] };
-const pickFrame = (frames, tick) => frames[tick % frames.length];
-
 const HERO_LORE = {
   anderson: "Cabelo baixo com dreads/twists, óculos nerd, cavanhaque longo, camisa branca dobrada, calça marfim, sapato marrom, mochila de notebook e Havaianas. Arma 100%.",
   priscila: "Visual Lara Croft negra com tranças longas e coldres táticos. Força 100%, Velocidade 80%, Agilidade 80%.",
@@ -78,9 +73,7 @@ const state = {
   assets: {},
   input: { mx: 0, my: 0, btn: { X: false, Y: false, A: false, B: false } },
   prevBtn: { X: false, Y: false, A: false, B: false },
-  navLock: false,
-  buffered: {},
-  ready: false
+  navLock: false
 };
 
 // Carrega o fundo da estação inicial para a tela de título estilo Mega Man
@@ -114,8 +107,6 @@ async function initAssets() {
   state.player.z = 0;
   state.player.vz = 0;
   state.player.hp = state.player.maxHp;
-  state.ready = false;
-  state.enemies = [];
 
   state.assets.stageBg = await loadKeyedImage(stage.backgroundPath, { r: -1, g: -1, b: -1 }, 0);
   state.assets.heroSheet = await loadKeyedImage(hero.spritePath, { r: 255, g: 0, b: 255 }, 55);
@@ -123,7 +114,6 @@ async function initAssets() {
   state.assets.bossSheet = await loadKeyedImage("../assets/sprites/sprite_chefoes_estacoes.jpg", { r: 255, g: 0, b: 255 }, 55);
   state.assets.arsenalSheet = await loadKeyedImage("../assets/sprites/sprite_arsenal_logan2013_itens_vfx.jpg", { r: 255, g: 0, b: 255 }, 55);
   spawnWave();
-  state.ready = true;
 }
 
 function cycleStage(dir) {
@@ -313,7 +303,7 @@ function updateTitleScreen(dt, pressed) {
     }
   } else if (state.phase === "options") {
     if (!state.navLock && (state.input.my > 0.6 || state.input.my < -0.6)) {
-      state.optionCursor = (state.optionCursor + (state.input.my > 0 ? 1 : 2)) % 3;
+      state.optionCursor = (state.optionCursor + 1) % 3;
       state.navLock = true;
       audio.hit();
     }
@@ -540,11 +530,8 @@ function updateCombat(dt, pressed) {
   const diff = DIFFICULTIES[state.difficultyIdx];
   if (p.hitstop > 0) {
     p.hitstop = Math.max(0, p.hitstop - dt);
-    for (const k in pressed) state.buffered[k] ||= pressed[k];
     return;
   }
-  for (const k in pressed) pressed[k] ||= state.buffered[k];
-  state.buffered = {};
   if (p.invulnTimer > 0) p.invulnTimer -= dt;
   if (p.comboWindow > 0) p.comboWindow -= dt;
   if (state.comboTimer > 0) {
@@ -563,7 +550,7 @@ function updateCombat(dt, pressed) {
     if (p.z >= 0) { p.z = 0; p.vz = 0; if (p.action === "jump") p.action = "idle"; }
   }
 
-  if (pressed.B && p.sp >= 50) {
+  if (pressed.B && p.sp >= 35) {
     p.sp -= 50;
     p.action = "special";
     p.actionTimer = 0.5;
@@ -572,13 +559,13 @@ function updateCombat(dt, pressed) {
     audio.special();
     applyMeleeHit(260, 56, 65);
     const dir = p.flip ? -1 : 1;
-    state.projectiles.push({ x: p.x + dir * 40, y: p.y, vx: dir * 700, life: 0.78, color: "#38bdf8", damage: 45 });
+    state.projectiles.push({ x: p.x + dir * 40, y: p.y - 50, vx: dir * 700, life: 0.78, color: "#38bdf8", damage: 45 });
   } else if (pressed.Y && p.action !== "special") {
     p.action = "signature";
     p.actionTimer = 0.24;
     p.attackId += 1;
     const dir = p.flip ? -1 : 1;
-    state.projectiles.push({ x: p.x + dir * 40, y: p.y, vx: dir * 760, life: 0.65, color: "#fbbf24", damage: 30 });
+    state.projectiles.push({ x: p.x + dir * 40, y: p.y - 50, vx: dir * 760, life: 0.65, color: "#fbbf24", damage: 30 });
     audio.hit();
   } else if (pressed.X && !["signature", "special"].includes(p.action)) {
     p.comboStep = (p.comboWindow > 0 && p.comboStep < 3) ? p.comboStep + 1 : 1;
@@ -670,17 +657,121 @@ function drawLogan(x, y, facing) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(facing, 1);
-  ctx.fillStyle = "#cbd5e1";
-  ctx.fillRect(-24, -10, 48, 16);
-  ctx.fillStyle = "#1e293b";
-  ctx.fillRect(-11, -15, 22, 10);
-  ctx.fillStyle = "#0f172a";
-  ctx.fillRect(-17, 5, 10, 5);
-  ctx.fillRect(7, 5, 10, 5);
+
+  ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+  ctx.beginPath();
+  ctx.ellipse(0, 12, 28, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#090d16";
+  ctx.beginPath();
+  ctx.arc(-16, 7, 7, 0, Math.PI * 2);
+  ctx.arc(16, 7, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#94a3b8";
+  ctx.beginPath();
+  ctx.arc(-16, 7, 3, 0, Math.PI * 2);
+  ctx.arc(16, 7, 3, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#e2e8f0";
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(-28, 5);
+  ctx.lineTo(-26, -5);
+  ctx.lineTo(-12, -16);
+  ctx.lineTo(10, -16);
+  ctx.lineTo(24, -6);
+  ctx.lineTo(29, 5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#1e3a8a";
+  ctx.fillRect(-10, -13, 18, 6);
+
+  ctx.fillStyle = "#fef08a";
+  ctx.fillRect(24, -2, 5, 4);
+
   ctx.restore();
 }
 
+function drawMapLandmarks(t) {
+  const seaGrad = ctx.createLinearGradient(0, 320, 1280, 720);
+  seaGrad.addColorStop(0, "#0284c7");
+  seaGrad.addColorStop(0.55, "#0369a1");
+  seaGrad.addColorStop(1, "#0c4a6e");
+  ctx.fillStyle = seaGrad;
+  ctx.beginPath();
+  ctx.moveTo(640, 310);
+  ctx.quadraticCurveTo(860, 355, 1280, 340);
+  ctx.lineTo(1280, 720);
+  ctx.lineTo(0, 720);
+  ctx.lineTo(0, 560);
+  ctx.quadraticCurveTo(320, 520, 640, 310);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = "rgba(186, 230, 253, 0.28)";
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 8; i++) {
+    const waveX = ((i * 190 + t * 28) % 1240) + 20;
+    const waveY = 440 + (i % 4) * 65;
+    ctx.beginPath();
+    ctx.moveTo(waveX, waveY);
+    ctx.lineTo(waveX + 36, waveY);
+    ctx.stroke();
+  }
+
+  const hills = [
+    { x: 150, y: 150, rx: 220, ry: 75, c: "#14532d" },
+    { x: 430, y: 120, rx: 260, ry: 85, c: "#166534" },
+    { x: 760, y: 165, rx: 240, ry: 80, c: "#15803d" },
+    { x: 1050, y: 145, rx: 210, ry: 75, c: "#166534" },
+    { x: 250, y: 430, rx: 210, ry: 68, c: "#14532d" }
+  ];
+  for (const h of hills) {
+    ctx.fillStyle = h.c;
+    ctx.beginPath();
+    ctx.ellipse(h.x, h.y, h.rx, h.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.moveTo(140, 175);
+  ctx.quadraticCurveTo(460, 265, 760, 355);
+  ctx.quadraticCurveTo(960, 430, 1120, 560);
+  ctx.stroke();
+
+  ctx.strokeStyle = "#94a3b8";
+  ctx.setLineDash([8, 8]);
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = "#475569";
+  ctx.beginPath();
+  ctx.arc(1030, 415, 22, Math.PI, 0);
+  ctx.lineTo(1058, 435);
+  ctx.lineTo(1002, 435);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 12px monospace";
+  ctx.fillText("ZONA SUL", 996, 452);
+
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "bold 13px monospace";
+  ctx.fillText("BAIXADA FLUMINENSE", 150, 96);
+  ctx.fillText("ZONA NORTE", 470, 215);
+  ctx.fillText("BARRA / RECREIO", 190, 515);
+}
+
 function drawMenuAndMap(dt) {
+  const t = performance.now() / 1000;
   const target = STAGES[state.stageIdx];
   const dx = target.mapX - state.loganPos.x;
   const dy = target.mapY - state.loganPos.y;
@@ -690,78 +781,115 @@ function drawMenuAndMap(dt) {
 
   if (state.phase === "zooming") {
     state.zoomProgress = Math.min(1, state.zoomProgress + dt * 1.15);
-    if (state.zoomProgress >= 1 && state.ready) state.phase = "combat";
+    if (state.zoomProgress >= 1) state.phase = "combat";
   }
 
   ctx.save();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  const zoom = state.phase === "zooming" ? 1 + state.zoomProgress * 3.1 : 1;
+  const landGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  landGrad.addColorStop(0, "#1e3a2f");
+  landGrad.addColorStop(0.6, "#284b36");
+  landGrad.addColorStop(1, "#1b362b");
+  ctx.fillStyle = landGrad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const zoom = 1 + state.zoomProgress * 3.1;
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.scale(zoom, zoom);
   ctx.translate(-state.loganPos.x, -state.loganPos.y);
 
-  ctx.fillStyle = "#102038";
-  ctx.fillRect(-600, -400, 2600, 1600);
+  drawMapLandmarks(t);
 
-  ctx.strokeStyle = "#fbbf24";
-  ctx.setLineDash([10, 8]);
-  ctx.lineWidth = 4;
+  ctx.strokeStyle = "#f59e0b";
+  ctx.lineWidth = 6;
   ctx.beginPath();
   STAGES.forEach((s, i) => {
     if (i === 0) ctx.moveTo(s.mapX, s.mapY);
     else ctx.lineTo(s.mapX, s.mapY);
   });
   ctx.stroke();
+
+  ctx.strokeStyle = "#fef08a";
+  ctx.setLineDash([12, 10]);
+  ctx.lineWidth = 2;
+  ctx.stroke();
   ctx.setLineDash([]);
 
   STAGES.forEach((s, i) => {
     const active = i === state.stageIdx;
-    ctx.fillStyle = active ? "#22c55e" : "#f59e0b";
+    const pulse = active ? 16 + Math.sin(t * 7) * 3 : 11;
+
+    if (active) {
+      ctx.strokeStyle = "rgba(74, 222, 128, 0.55)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(s.mapX, s.mapY, pulse + 6, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = active ? "#22c55e" : "#f97316";
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(s.mapX, s.mapY, active ? 15 : 10, 0, Math.PI * 2);
+    ctx.arc(s.mapX, s.mapY, pulse, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "#f8fafc";
-    ctx.font = active ? "bold 20px monospace" : "15px monospace";
-    ctx.fillText(s.title, s.mapX + 20, s.mapY + 6);
+    ctx.stroke();
+
+    ctx.font = active ? "bold 17px monospace" : "bold 14px monospace";
+    const labelW = ctx.measureText(s.title).width + 16;
+    const lx = s.mapX + 20;
+    const ly = s.mapY - 14;
+    ctx.fillStyle = active ? "rgba(15, 23, 42, 0.92)" : "rgba(15, 23, 42, 0.78)";
+    ctx.strokeStyle = active ? "#4ade80" : "#fbbf24";
+    ctx.lineWidth = 2;
+    ctx.fillRect(lx, ly, labelW, 24);
+    ctx.strokeRect(lx, ly, labelW, 24);
+
+    ctx.fillStyle = active ? "#fde047" : "#f8fafc";
+    ctx.fillText(s.title, lx + 8, ly + 17);
   });
 
-  drawLogan(state.loganPos.x, state.loganPos.y - 22, state.loganPos.facing);
+  drawLogan(state.loganPos.x, state.loganPos.y - 18, state.loganPos.facing);
   ctx.restore();
 
   if (state.phase === "menu") {
     const hero = HEROES[state.heroIdx];
-    ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+    ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
     ctx.strokeStyle = "#fbbf24";
     ctx.lineWidth = 3;
-    ctx.fillRect(34, 62, 460, 195);
-    ctx.strokeRect(34, 62, 460, 195);
+    ctx.fillRect(28, 56, 470, 210);
+    ctx.strokeRect(28, 56, 470, 210);
+
+    ctx.fillStyle = "#4ade80";
+    ctx.font = "bold 15px monospace";
+    ctx.fillText(`ROTA: ${target.number} • ${target.line}`, 46, 82);
 
     ctx.fillStyle = "#fbbf24";
-    ctx.font = "bold 26px monospace";
-    ctx.fillText(hero.name.toUpperCase(), 54, 102);
+    ctx.font = "bold 24px monospace";
+    ctx.fillText(`${hero.name.toUpperCase()}`, 46, 112);
 
     ctx.fillStyle = "#38bdf8";
-    ctx.font = "15px monospace";
-    ctx.fillText(`Especial [B]: ${hero.specialName}`, 54, 128);
+    ctx.font = "14px monospace";
+    ctx.fillText(`Especial [B]: ${hero.specialName}  •  Chefe: ${target.bossName}`, 46, 136);
 
     ctx.fillStyle = "#e2e8f0";
-    ctx.font = "14px monospace";
-    const lore = HERO_LORE[hero.id] || "";
+    ctx.font = "13px monospace";
+    const lore = target.introText || HERO_LORE[hero.id] || "";
     const words = lore.split(" ");
-    let line = "", y = 158;
+    let line = "", y = 162;
     for (const w of words) {
-      if ((line + w).length > 46) {
-        ctx.fillText(line, 54, y);
+      if ((line + w).length > 52) {
+        ctx.fillText(line, 46, y);
         line = w + " ";
-        y += 20;
+        y += 18;
       } else line += w + " ";
     }
-    ctx.fillText(line, 54, y);
+    ctx.fillText(line, 46, y);
 
     ctx.fillStyle = "#94a3b8";
-    ctx.font = "14px monospace";
-    ctx.fillText("[X/Y] Fase • [B] Trocar Herói • [A] Entrar (Zoom)", 54, 240);
+    ctx.font = "13px monospace";
+    ctx.fillText("[X/Y] Fase • [B] Trocar Herói • [A] Entrar (Zoom)", 46, 252);
   }
 }
 
@@ -771,16 +899,7 @@ function drawStageBackground() {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     return;
   }
-  // Repete o fundo, espelhando os trechos alternados para esconder a emenda
-  const w = canvas.width;
-  const first = Math.floor(state.cameraX / w);
-  for (let i = first; i <= first + 1; i++) {
-    ctx.save();
-    ctx.translate(i * w - state.cameraX + (i % 2 ? w : 0), 0);
-    ctx.scale(i % 2 ? -1 : 1, 1);
-    ctx.drawImage(state.assets.stageBg, 0, 0, w, canvas.height);
-    ctx.restore();
-  }
+  ctx.drawImage(state.assets.stageBg, 0, 0, canvas.width, canvas.height);
 }
 
 function drawCharacterSprite(sheet, cfg, frameIdx, screenX, groundY, zOffset, scaleMul, flipX) {
@@ -825,7 +944,7 @@ function drawCombat() {
       const drew = drawCharacterSprite(
         state.assets.heroSheet,
         hero,
-        pickFrame(HERO_ANIM[p.action] || HERO_ANIM.idle, p.animFrame),
+        p.animFrame,
         item.screenX,
         p.y,
         p.z,
@@ -844,21 +963,13 @@ function drawCombat() {
       const drewEnemy = drawCharacterSprite(
         sheet,
         enemyCfg,
-        pickFrame(
-          ENEMY_ANIM[e.hurtTimer > 0 ? "hurt" : e.ai === "windup" || e.ai === "charge" ? "attack" : "walk"],
-          e.animFrame || 0
-        ),
+        e.animFrame || 0,
         item.screenX,
         e.y,
         0,
         scaleMul,
-        e.flip ?? true
+        true
       );
-      if (e.ai === "windup") {
-        ctx.fillStyle = "#facc15";
-        ctx.font = "bold 34px monospace";
-        ctx.fillText("!", item.screenX - 9, e.y - (e.isBoss ? 168 : 138));
-      }
       if (!drewEnemy) {
         ctx.fillStyle = e.isBoss ? "#9333ea" : "#ef4444";
         ctx.fillRect(item.screenX - 20, e.y - 80, 40, 80);
@@ -875,7 +986,7 @@ function drawCombat() {
   for (const pr of state.projectiles) {
     ctx.fillStyle = pr.color;
     ctx.beginPath();
-    ctx.arc(pr.x - state.cameraX, pr.y - 50, 10, 0, Math.PI * 2);
+    ctx.arc(pr.x - state.cameraX, pr.y, 10, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -920,12 +1031,6 @@ function loop(now) {
     if (pressed.A) {
       state.phase = "title";
       state.score = 0;
-      state.stageIdx = 0;
-      state.combo = 0;
-      state.buffered = {};
-      Object.assign(state.player, { sp: state.player.maxSp, action: "idle", actionTimer: 0, hitstop: 0, invulnTimer: 0 });
-      state.loganPos.x = STAGES[0].mapX;
-      state.loganPos.y = STAGES[0].mapY;
     }
   }
 

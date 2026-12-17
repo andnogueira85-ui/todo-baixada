@@ -15,6 +15,11 @@ const Z_HIT_TOLERANCE = 38;
 const GRAVITY = 1650;
 const WORLD_WIDTH = 2560;
 
+// Quadros usados em cada ação (0 a 5). Ajuste conforme a sua folha de sprites.
+const HERO_ANIM = { idle: [0], walk: [0, 1], jump: [1], combo: [2], signature: [2], special: [2] };
+const ENEMY_ANIM = { idle: [0], walk: [0, 1], attack: [1], hurt: [2] };
+const pickFrame = (frames, tick) => frames[tick % frames.length];
+
 const HERO_LORE = {
   anderson: "Cabelo baixo com dreads/twists, óculos nerd, cavanhaque longo, camisa branca dobrada, calça marfim, sapato marrom, mochila de notebook e Havaianas. Arma 100%.",
   priscila: "Visual Lara Croft negra com tranças longas e coldres táticos. Força 100%, Velocidade 80%, Agilidade 80%.",
@@ -820,7 +825,7 @@ function drawCombat() {
       const drew = drawCharacterSprite(
         state.assets.heroSheet,
         hero,
-        p.animFrame,
+        pickFrame(HERO_ANIM[p.action] || HERO_ANIM.idle, p.animFrame),
         item.screenX,
         p.y,
         p.z,
@@ -839,7 +844,10 @@ function drawCombat() {
       const drewEnemy = drawCharacterSprite(
         sheet,
         enemyCfg,
-        e.animFrame || 0,
+        pickFrame(
+          ENEMY_ANIM[e.hurtTimer > 0 ? "hurt" : e.ai === "windup" || e.ai === "charge" ? "attack" : "walk"],
+          e.animFrame || 0
+        ),
         item.screenX,
         e.y,
         0,

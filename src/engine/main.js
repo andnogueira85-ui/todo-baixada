@@ -73,7 +73,9 @@ const state = {
   assets: {},
   input: { mx: 0, my: 0, btn: { X: false, Y: false, A: false, B: false } },
   prevBtn: { X: false, Y: false, A: false, B: false },
-  navLock: false
+  navLock: false,
+  buffered: {},
+  ready: false
 };
 
 // Carrega o fundo da estação inicial para a tela de título estilo Mega Man
@@ -107,6 +109,8 @@ async function initAssets() {
   state.player.z = 0;
   state.player.vz = 0;
   state.player.hp = state.player.maxHp;
+  state.ready = false;
+  state.enemies = [];
 
   state.assets.stageBg = await loadKeyedImage(stage.backgroundPath, { r: -1, g: -1, b: -1 }, 0);
   state.assets.heroSheet = await loadKeyedImage(hero.spritePath, { r: 255, g: 0, b: 255 }, 55);
@@ -114,6 +118,7 @@ async function initAssets() {
   state.assets.bossSheet = await loadKeyedImage("../assets/sprites/sprite_chefoes_estacoes.jpg", { r: 255, g: 0, b: 255 }, 55);
   state.assets.arsenalSheet = await loadKeyedImage("../assets/sprites/sprite_arsenal_logan2013_itens_vfx.jpg", { r: 255, g: 0, b: 255 }, 55);
   spawnWave();
+  state.ready = true;
 }
 
 function cycleStage(dir) {
@@ -303,7 +308,7 @@ function updateTitleScreen(dt, pressed) {
     }
   } else if (state.phase === "options") {
     if (!state.navLock && (state.input.my > 0.6 || state.input.my < -0.6)) {
-      state.optionCursor = (state.optionCursor + 1) % 3;
+      state.optionCursor = (state.optionCursor + (state.input.my > 0 ? 1 : 2)) % 3;
       state.navLock = true;
       audio.hit();
     }
@@ -530,8 +535,11 @@ function updateCombat(dt, pressed) {
   const diff = DIFFICULTIES[state.difficultyIdx];
   if (p.hitstop > 0) {
     p.hitstop = Math.max(0, p.hitstop - dt);
+    for (const k in pressed) state.buffered[k] ||= pressed[k];
     return;
   }
+  for (const k in pressed) pressed[k] ||= state.buffered[k];
+  state.buffered = {};
   if (p.invulnTimer > 0) p.invulnTimer -= dt;
   if (p.comboWindow > 0) p.comboWindow -= dt;
   if (state.comboTimer > 0) {
@@ -550,7 +558,7 @@ function updateCombat(dt, pressed) {
     if (p.z >= 0) { p.z = 0; p.vz = 0; if (p.action === "jump") p.action = "idle"; }
   }
 
-  if (pressed.B && p.sp >= 35) {
+  if (pressed.B && p.sp >= 50) {
     p.sp -= 50;
     p.action = "special";
     p.actionTimer = 0.5;
@@ -559,13 +567,13 @@ function updateCombat(dt, pressed) {
     audio.special();
     applyMeleeHit(260, 56, 65);
     const dir = p.flip ? -1 : 1;
-    state.projectiles.push({ x: p.x + dir * 40, y: p.y - 50, vx: dir * 700, life: 0.78, color: "#38bdf8", damage: 45 });
+    state.projectiles.push({ x: p.x + dir * 40, y: p.y, vx: dir * 700, life: 0.78, color: "#38bdf8", damage: 45 });
   } else if (pressed.Y && p.action !== "special") {
     p.action = "signature";
     p.actionTimer = 0.24;
     p.attackId += 1;
     const dir = p.flip ? -1 : 1;
-    state.projectiles.push({ x: p.x + dir * 40, y: p.y - 50, vx: dir * 760, life: 0.65, color: "#fbbf24", damage: 30 });
+    state.projectiles.push({ x: p.x + dir * 40, y: p.y, vx: dir * 760, life: 0.65, color: "#fbbf24", damage: 30 });
     audio.hit();
   } else if (pressed.X && !["signature", "special"].includes(p.action)) {
     p.comboStep = (p.comboWindow > 0 && p.comboStep < 3) ? p.comboStep + 1 : 1;
@@ -677,13 +685,13 @@ function drawMenuAndMap(dt) {
 
   if (state.phase === "zooming") {
     state.zoomProgress = Math.min(1, state.zoomProgress + dt * 1.15);
-    if (state.zoomProgress >= 1) state.phase = "combat";
+    if (state.zoomProgress >= 1 && state.ready) state.phase = "combat";
   }
 
   ctx.save();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  const zoom = 1 + state.zoomProgress * 3.1;
+  const zoom = state.phase === "zooming" ? 1 + state.zoomProgress * 3.1 : 1;
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.scale(zoom, zoom);
   ctx.translate(-state.loganPos.x, -state.loganPos.y);
@@ -758,7 +766,16 @@ function drawStageBackground() {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     return;
   }
-  ctx.drawImage(state.assets.stageBg, 0, 0, canvas.width, canvas.height);
+  // Repete o fundo, espelhando os trechos alternados para esconder a emenda
+  const w = canvas.width;
+  const first = Math.floor(state.cameraX / w);
+  for (let i = first; i <= first + 1; i++) {
+    ctx.save();
+    ctx.translate(i * w - state.cameraX + (i % 2 ? w : 0), 0);
+    ctx.scale(i % 2 ? -1 : 1, 1);
+    ctx.drawImage(state.assets.stageBg, 0, 0, w, canvas.height);
+    ctx.restore();
+  }
 }
 
 function drawCharacterSprite(sheet, cfg, frameIdx, screenX, groundY, zOffset, scaleMul, flipX) {
@@ -827,8 +844,13 @@ function drawCombat() {
         e.y,
         0,
         scaleMul,
-        true
+        e.flip ?? true
       );
+      if (e.ai === "windup") {
+        ctx.fillStyle = "#facc15";
+        ctx.font = "bold 34px monospace";
+        ctx.fillText("!", item.screenX - 9, e.y - (e.isBoss ? 168 : 138));
+      }
       if (!drewEnemy) {
         ctx.fillStyle = e.isBoss ? "#9333ea" : "#ef4444";
         ctx.fillRect(item.screenX - 20, e.y - 80, 40, 80);
@@ -845,7 +867,7 @@ function drawCombat() {
   for (const pr of state.projectiles) {
     ctx.fillStyle = pr.color;
     ctx.beginPath();
-    ctx.arc(pr.x - state.cameraX, pr.y, 10, 0, Math.PI * 2);
+    ctx.arc(pr.x - state.cameraX, pr.y - 50, 10, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -890,6 +912,12 @@ function loop(now) {
     if (pressed.A) {
       state.phase = "title";
       state.score = 0;
+      state.stageIdx = 0;
+      state.combo = 0;
+      state.buffered = {};
+      Object.assign(state.player, { sp: state.player.maxSp, action: "idle", actionTimer: 0, hitstop: 0, invulnTimer: 0 });
+      state.loganPos.x = STAGES[0].mapX;
+      state.loganPos.y = STAGES[0].mapY;
     }
   }
 

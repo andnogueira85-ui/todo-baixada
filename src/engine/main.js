@@ -8,10 +8,12 @@ const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 const audio = new ArcadeAudio();
 
+// Faixa jogável do piso da estação/rua no canvas 1280x720
 const Z_LANE_MIN = 450;
-const Z_LANE_MAX = 650;
-const Z_HIT_TOLERANCE = 36;
+const Z_LANE_MAX = 655;
+const Z_HIT_TOLERANCE = 38;
 const GRAVITY = 1650;
+const WORLD_WIDTH = 2560;
 
 const HERO_LORE = {
   anderson: "Cabelo baixo com dreads/twists, óculos nerd, cavanhaque longo, camisa branca dobrada, calça marfim, sapato marrom, mochila de notebook e Havaianas. Arma 100%.",
@@ -30,11 +32,12 @@ const state = {
   combo: 0,
   comboTimer: 0,
   zoomProgress: 0,
+  cameraX: 0,
   loganPos: { x: STAGES[0].mapX, y: STAGES[0].mapY, facing: 1 },
   player: {
     x: 240,
-    y: 545, // eixo Z (profundidade na tela)
-    z: 0,   // altura acima do chão (negativo = no ar)
+    y: 555,
+    z: 0,
     vz: 0,
     hp: 100,
     maxHp: 100,
@@ -42,8 +45,10 @@ const state = {
     maxSp: 100,
     invulnTimer: 0,
     flip: false,
-    action: "idle", // idle | walk | jump | combo | signature | special
+    action: "idle",
     actionTimer: 0,
+    animTimer: 0,
+    animFrame: 0,
     comboStep: 0,
     comboWindow: 0,
     attackId: 0,
@@ -61,9 +66,9 @@ function spawnWave() {
   const stage = STAGES[state.stageIdx];
   const hpBoost = state.stageIdx * 20;
   state.enemies = [
-    { x: 860, y: 520, hp: 70 + hpBoost, maxHp: 70 + hpBoost, isBoss: false, hurtTimer: 0, attackCooldown: 1.1, lastHitId: -1 },
-    { x: 1030, y: 600, hp: 70 + hpBoost, maxHp: 70 + hpBoost, isBoss: false, hurtTimer: 0, attackCooldown: 1.4, lastHitId: -1 },
-    { x: 1140, y: 560, hp: 170 + hpBoost * 2, maxHp: 170 + hpBoost * 2, isBoss: true, name: stage.bossName, hurtTimer: 0, attackCooldown: 1.25, lastHitId: -1 }
+    { x: 640, y: 525, hp: 70 + hpBoost, maxHp: 70 + hpBoost, isBoss: false, hurtTimer: 0, attackCooldown: 1.1, lastHitId: -1, animTimer: 0, animFrame: 0 },
+    { x: 960, y: 585, hp: 70 + hpBoost, maxHp: 70 + hpBoost, isBoss: false, hurtTimer: 0, attackCooldown: 1.35, lastHitId: -1, animTimer: 0, animFrame: 0 },
+    { x: 1180, y: 555, hp: 170 + hpBoost * 2, maxHp: 170 + hpBoost * 2, isBoss: true, name: stage.bossName, hurtTimer: 0, attackCooldown: 1.25, lastHitId: -1, animTimer: 0, animFrame: 0 }
   ];
   state.projectiles = [];
   state.particles = [];
@@ -71,8 +76,21 @@ function spawnWave() {
 
 async function initAssets() {
   const stage = STAGES[state.stageIdx];
+  const hero = HEROES[state.heroIdx];
+  state.cameraX = 0;
+  state.player.x = 240;
+  state.player.y = 555;
+  state.player.z = 0;
+  state.player.vz = 0;
+  state.player.hp = state.player.maxHp;
+
+  // Fundo sem chroma-key; sprites com chroma-key magenta (#FF00FF)
   state.assets.stageBg = await loadKeyedImage(stage.backgroundPath, { r: -1, g: -1, b: -1 }, 0);
-  state.assets.loganImg = await loadKeyedImage("../assets/sprites/logan_2013_marker.png", { r: 255, g: 0, b: 255 }, 48);
+  state.assets.heroSheet = await loadKeyedImage(hero.spritePath, { r: 255, g: 0, b: 255 }, 55);
+  state.assets.enemySheet = await loadKeyedImage("../assets/sprites/sprite_inimigos_baixada.jpg", { r: 255, g: 0, b: 255 }, 55);
+  state.assets.bossSheet = await loadKeyedImage("../assets/sprites/sprite_chefoes_estacoes.jpg", { r: 255, g: 0, b: 255 }, 55);
+  // Sem caminho quebrado (logan_2013_marker.png removido): usa o sprite do Logan desenhado via canvas ou sprite sheet real
+  state.assets.arsenalSheet = await loadKeyedImage("../assets/sprites/sprite_arsenal_logan2013_itens_vfx.jpg", { r: 255, g: 0, b: 255 }, 55);
   spawnWave();
 }
 
@@ -84,6 +102,7 @@ function cycleStage(dir) {
 function cycleHero(dir = 1) {
   state.heroIdx = (state.heroIdx + dir + HEROES.length) % HEROES.length;
   updateHudHeader();
+  if (state.phase === "combat") initAssets();
 }
 
 function startZoomIntoStage() {
@@ -102,7 +121,7 @@ function updateHudHeader() {
   if (stageEl) stageEl.textContent = state.phase === "menu"
     ? `TODO BAIXADA — MAPA RIO: ${stage.title}`
     : `${stage.title} (${stage.zone})`;
-  if (infoEl) infoEl.textContent = `1P: ${hero.name.toUpperCase()} • SCORE: ${String(state.score).padStart(6, "0")} • SP: ${Math.floor(state.player.sp)}%`;
+  if (infoEl) infoEl.textContent = `1P: ${hero.name.toUpperCase()} • HP: ${Math.ceil(state.player.hp)} • SP: ${Math.floor(state.player.sp)}%`;
 }
 
 // --- CONTROLE ANALÓGICO BOLINHA (THUMBSTICK) ---
@@ -179,7 +198,6 @@ document.querySelectorAll(".btn-xyab").forEach((btn) => {
   btn.addEventListener("pointercancel", release);
 });
 
-// Suporte a teclado para testes no PC
 const keyMap = { j: "X", x: "X", k: "Y", y: "Y", l: "A", " ": "A", i: "B", b: "B" };
 window.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
@@ -200,7 +218,7 @@ window.addEventListener("keyup", (e) => {
 function spawnBurst(x, y, color, count = 8) {
   for (let i = 0; i < count; i++) {
     const a = (Math.PI * 2 * i) / count;
-    state.particles.push({ x, y, vx: Math.cos(a) * 140, vy: Math.sin(a) * 140, life: 0.35, color });
+    state.particles.push({ x, y, vx: Math.cos(a) * 160, vy: Math.sin(a) * 160, life: 0.35, color });
   }
 }
 
@@ -227,7 +245,7 @@ function applyMeleeHit(rangeX, damage, knock) {
       e.hp -= damage;
       e.hurtTimer = 0.22;
       e.knockDir = dir;
-      e.x = Math.max(80, Math.min(1200, e.x + dir * knock));
+      e.x = Math.max(80, Math.min(WORLD_WIDTH - 80, e.x + dir * knock));
       e.lastHitId = p.attackId;
       p.hitstop = 0.045;
       p.sp = Math.min(p.maxSp, p.sp + 7);
@@ -249,9 +267,12 @@ function updateCombat(dt, pressed) {
   }
   if (p.invulnTimer > 0) p.invulnTimer -= dt;
   if (p.comboWindow > 0) p.comboWindow -= dt;
+  if (state.comboTimer > 0) {
+    state.comboTimer -= dt;
+    if (state.comboTimer <= 0) state.combo = 0;
+  }
   p.sp = Math.min(p.maxSp, p.sp + dt * 4);
 
-  // Pulo (A)
   if (pressed.A && p.z === 0) {
     p.vz = -640;
     p.action = "jump";
@@ -262,7 +283,6 @@ function updateCombat(dt, pressed) {
     if (p.z >= 0) { p.z = 0; p.vz = 0; if (p.action === "jump") p.action = "idle"; }
   }
 
-  // Ataques (X = combo leve, Y = golpe assinatura, B = especial)
   if (pressed.B && p.sp >= 35) {
     p.sp -= 50;
     p.action = "special";
@@ -270,15 +290,16 @@ function updateCombat(dt, pressed) {
     p.invulnTimer = 0.55;
     p.attackId += 1;
     audio.special();
-    applyMeleeHit(260, 55, 65);
+    applyMeleeHit(260, 56, 65);
     const dir = p.flip ? -1 : 1;
-    state.projectiles.push({ x: p.x + dir * 40, y: p.y - 50, vx: dir * 680, life: 0.75, color: "#38bdf8", damage: 45 });
+    state.projectiles.push({ x: p.x + dir * 40, y: p.y - 50, vx: dir * 700, life: 0.78, color: "#38bdf8", damage: 45 });
   } else if (pressed.Y && p.action !== "special") {
     p.action = "signature";
-    p.actionTimer = 0.28;
+    p.actionTimer = 0.24;
     p.attackId += 1;
+    const dir = p.flip ? -1 : 1;
+    state.projectiles.push({ x: p.x + dir * 40, y: p.y - 50, vx: dir * 760, life: 0.65, color: "#fbbf24", damage: 30 });
     audio.hit();
-    applyMeleeHit(125, 34, 42);
   } else if (pressed.X && !["signature", "special"].includes(p.action)) {
     p.comboStep = (p.comboWindow > 0 && p.comboStep < 3) ? p.comboStep + 1 : 1;
     p.comboWindow = 0.45;
@@ -286,7 +307,7 @@ function updateCombat(dt, pressed) {
     p.actionTimer = 0.18;
     p.attackId += 1;
     audio.hit();
-    applyMeleeHit(95 + p.comboStep * 10, 14 + p.comboStep * 6, 18 + p.comboStep * 8);
+    applyMeleeHit(98 + p.comboStep * 10, 16 + p.comboStep * 6, 18 + p.comboStep * 8);
   }
 
   if (p.actionTimer > 0) {
@@ -294,14 +315,35 @@ function updateCombat(dt, pressed) {
     if (p.actionTimer <= 0) p.action = p.z < 0 ? "jump" : "idle";
   }
 
-  // Movimento 2.5D pela bolinha
+  let moving = false;
   if (["idle", "walk", "jump"].includes(p.action)) {
     if (Math.abs(state.input.mx) > 0.05) p.flip = state.input.mx < 0;
-    p.x = Math.max(80, Math.min(1200, p.x + state.input.mx * 320 * dt));
+    const prevX = p.x;
+    const prevY = p.y;
+    p.x = Math.max(80, Math.min(WORLD_WIDTH - 80, p.x + state.input.mx * 320 * dt));
     p.y = Math.max(Z_LANE_MIN, Math.min(Z_LANE_MAX, p.y + state.input.my * 190 * dt));
+    moving = Math.hypot(p.x - prevX, p.y - prevY) > 0.1;
+    if (p.z === 0) p.action = moving ? "walk" : "idle";
   }
 
-  // Projéteis
+  p.animTimer += dt;
+  if (p.animTimer >= 0.14) {
+    p.animTimer = 0;
+    p.animFrame = (p.animFrame + 1) % 6;
+  }
+
+  for (const e of state.enemies) {
+    e.y = Math.max(Z_LANE_MIN, Math.min(Z_LANE_MAX, e.y));
+    e.animTimer = (e.animTimer || 0) + dt;
+    if (e.animTimer >= 0.18) {
+      e.animTimer = 0;
+      e.animFrame = ((e.animFrame || 0) + 1) % 6;
+    }
+  }
+
+  const targetCamX = Math.max(0, Math.min(WORLD_WIDTH - canvas.width, p.x - canvas.width * 0.35));
+  state.cameraX += (targetCamX - state.cameraX) * Math.min(1, dt * 8);
+
   for (let i = state.projectiles.length - 1; i >= 0; i--) {
     const pr = state.projectiles[i];
     pr.x += pr.vx * dt;
@@ -316,6 +358,14 @@ function updateCombat(dt, pressed) {
     }
     state.enemies = state.enemies.filter((e) => e.hp > 0);
     if (pr.life <= 0) state.projectiles.splice(i, 1);
+  }
+
+  for (let i = state.particles.length - 1; i >= 0; i--) {
+    const pt = state.particles[i];
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    pt.life -= dt;
+    if (pt.life <= 0) state.particles.splice(i, 1);
   }
 
   updateEnemies(state, dt, audio, (dmg) => {
@@ -340,17 +390,14 @@ function drawLogan(x, y, facing) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(facing, 1);
-  if (state.assets.loganImg) {
-    ctx.drawImage(state.assets.loganImg, -26, -16, 52, 32);
-  } else {
-    ctx.fillStyle = "#cbd5e1";
-    ctx.fillRect(-24, -10, 48, 16);
-    ctx.fillStyle = "#1e293b";
-    ctx.fillRect(-11, -15, 22, 10);
-    ctx.fillStyle = "#0f172a";
-    ctx.fillRect(-17, 5, 10, 5);
-    ctx.fillRect(7, 5, 10, 5);
-  }
+  // Marcador estilizado do Renault Logan 2013
+  ctx.fillStyle = "#cbd5e1";
+  ctx.fillRect(-24, -10, 48, 16);
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(-11, -15, 22, 10);
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(-17, 5, 10, 5);
+  ctx.fillRect(7, 5, 10, 5);
   ctx.restore();
 }
 
@@ -370,17 +417,14 @@ function drawMenuAndMap(dt) {
   ctx.save();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Zoom-in no mapa focado no Logan 2013
   const zoom = 1 + state.zoomProgress * 3.1;
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.scale(zoom, zoom);
   ctx.translate(-state.loganPos.x, -state.loganPos.y);
 
-  // Fundo estilizado do mapa do Rio (Capital + Baixada)
   ctx.fillStyle = "#102038";
   ctx.fillRect(-600, -400, 2600, 1600);
 
-  // Traçado da rota
   ctx.strokeStyle = "#fbbf24";
   ctx.setLineDash([10, 8]);
   ctx.lineWidth = 4;
@@ -392,7 +436,6 @@ function drawMenuAndMap(dt) {
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Pontos emblemáticos
   STAGES.forEach((s, i) => {
     const active = i === state.stageIdx;
     ctx.fillStyle = active ? "#22c55e" : "#f59e0b";
@@ -407,7 +450,6 @@ function drawMenuAndMap(dt) {
   drawLogan(state.loganPos.x, state.loganPos.y - 22, state.loganPos.facing);
   ctx.restore();
 
-  // Painel de Seleção de Personagem + História
   if (state.phase === "menu") {
     const hero = HEROES[state.heroIdx];
     ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
@@ -440,46 +482,110 @@ function drawMenuAndMap(dt) {
 
     ctx.fillStyle = "#94a3b8";
     ctx.font = "14px monospace";
-    ctx.fillText("[X/Y] Fase  •  [B] Trocar Herói  •  [A] Entrar (Zoom)", 54, 240);
+    ctx.fillText("[X/Y] Fase • [B] Trocar Herói • [A] Entrar (Zoom)", 54, 240);
   }
+}
+
+function drawStageBackground() {
+  if (!state.assets.stageBg) {
+    ctx.fillStyle = "#111827";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    return;
+  }
+  ctx.drawImage(state.assets.stageBg, 0, 0, canvas.width, canvas.height);
+}
+
+function drawCharacterSprite(sheet, cfg, frameIdx, screenX, groundY, zOffset, scaleMul, flipX) {
+  const dw = 104 * scaleMul;
+  const dh = 126 * scaleMul;
+  const dx = screenX - dw / 2;
+  const dy = groundY + zOffset - dh + 8;
+
+  ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+  ctx.beginPath();
+  ctx.ellipse(screenX, groundY + 6, 30 * scaleMul, 8 * scaleMul, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const cols = cfg.cols || 3;
+  const rows = cfg.rows || 2;
+  const baseFrame = (cfg.rowOffset || 0) * cols;
+  const index = baseFrame + (frameIdx % Math.max(1, cols * rows));
+  return drawGridFrame(ctx, sheet, cols, rows, index, dx, dy, dw, dh, flipX);
 }
 
 function drawCombat() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  if (state.assets.stageBg) {
-    ctx.drawImage(state.assets.stageBg, 0, 0, canvas.width, canvas.height);
-  } else {
-    ctx.fillStyle = "#111827";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#1e293b";
-    ctx.fillRect(0, Z_LANE_MIN - 20, canvas.width, Z_LANE_MAX - Z_LANE_MIN + 60);
-  }
+  drawStageBackground();
 
-  // Player
   const p = state.player;
-  ctx.fillStyle = "rgba(0,0,0,0.45)";
-  ctx.beginPath();
-  ctx.ellipse(p.x, p.y + 8, 30, 9, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = p.action === "special" ? "#fbbf24" : p.action === "signature" ? "#f472b6" : "#38bdf8";
-  ctx.fillRect(p.x - 24, p.y + p.z - 86, 48, 86);
+  const hero = HEROES[state.heroIdx];
+  const pScreenX = p.x - state.cameraX;
 
-  // Enemies
+  const renderList = [];
+  renderList.push({ type: "player", y: p.y, screenX: pScreenX });
+
   for (const e of state.enemies) {
-    ctx.fillStyle = e.hurtTimer > 0 ? "#fff" : "#ef4444";
-    ctx.fillRect(e.x - 22, e.y - 78, 44, 78);
-    ctx.fillStyle = "#0f172a";
-    ctx.fillRect(e.x - 24, e.y - 92, 48, 7);
-    ctx.fillStyle = "#22c55e";
-    ctx.fillRect(e.x - 24, e.y - 92, 48 * Math.max(0, e.hp / e.maxHp), 7);
+    const sx = e.x - state.cameraX;
+    if (sx < -120 || sx > canvas.width + 120) continue;
+    renderList.push({ type: "enemy", y: e.y, screenX: sx, enemy: e });
   }
 
-  // Projéteis
+  renderList.sort((a, b) => a.y - b.y);
+
+  for (const item of renderList) {
+    if (item.type === "player") {
+      const drew = drawCharacterSprite(
+        state.assets.heroSheet,
+        hero,
+        p.animFrame,
+        item.screenX,
+        p.y,
+        p.z,
+        1.0,
+        p.flip
+      );
+      if (!drew) {
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(item.screenX - 20, p.y + p.z - 84, 40, 84);
+      }
+    } else if (item.type === "enemy") {
+      const e = item.enemy;
+      const scaleMul = e.isBoss ? 1.25 : 1.0;
+      const sheet = e.isBoss ? (state.assets.bossSheet || state.assets.enemySheet) : state.assets.enemySheet;
+      const enemyCfg = { cols: 3, rows: 2, rowOffset: 0 };
+      const drewEnemy = drawCharacterSprite(
+        sheet,
+        enemyCfg,
+        e.animFrame || 0,
+        item.screenX,
+        e.y,
+        0,
+        scaleMul,
+        true
+      );
+      if (!drewEnemy) {
+        ctx.fillStyle = e.isBoss ? "#9333ea" : "#ef4444";
+        ctx.fillRect(item.screenX - 20, e.y - 80, 40, 80);
+      }
+      const barW = e.isBoss ? 68 : 48;
+      const barY = e.y - (e.isBoss ? 158 : 128);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.fillRect(item.screenX - barW / 2, barY, barW, 6);
+      ctx.fillStyle = "#22c55e";
+      ctx.fillRect(item.screenX - barW / 2, barY, barW * Math.max(0, e.hp / e.maxHp), 6);
+    }
+  }
+
   for (const pr of state.projectiles) {
     ctx.fillStyle = pr.color;
     ctx.beginPath();
-    ctx.arc(pr.x, pr.y, 14, 0, Math.PI * 2);
+    ctx.arc(pr.x - state.cameraX, pr.y, 10, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  for (const pt of state.particles) {
+    ctx.fillStyle = pt.color;
+    ctx.fillRect(pt.x - state.cameraX, pt.y, 6, 6);
   }
 }
 

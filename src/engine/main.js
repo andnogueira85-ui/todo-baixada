@@ -22,8 +22,19 @@ const HERO_LORE = {
   adrielly: "Estatura menor, pele mais clara, óculos, blusa rosa e jeans. Faixas de Muay Thai e enciclopédias pesadas."
 };
 
+const TITLE_MENU_ITEMS = ["GAME START", "HERO SELECT", "OPTION MODE"];
+const DIFFICULTIES = [
+  { id: "normal", label: "NORMAL", hpMult: 1.0, dmgMult: 1.0 },
+  { id: "hard", label: "DIFÍCIL", hpMult: 1.35, dmgMult: 1.25 },
+  { id: "arcade", label: "ARCADE", hpMult: 1.7, dmgMult: 1.5 }
+];
+
 const state = {
-  phase: "menu", // "menu" | "zooming" | "combat" | "victory" | "gameover"
+  // Fases: "title" | "options" | "hero_select" | "menu" | "zooming" | "combat" | "victory" | "gameover"
+  phase: "title",
+  titleCursor: 0,
+  optionCursor: 0,
+  difficultyIdx: 0,
   stageIdx: 0,
   heroIdx: 0,
   score: 0,
@@ -33,6 +44,8 @@ const state = {
   comboTimer: 0,
   zoomProgress: 0,
   cameraX: 0,
+  titleBgScroll: 0,
+  titleBlinkTimer: 0,
   loganPos: { x: STAGES[0].mapX, y: STAGES[0].mapY, facing: 1 },
   player: {
     x: 240,
@@ -59,16 +72,27 @@ const state = {
   particles: [],
   assets: {},
   input: { mx: 0, my: 0, btn: { X: false, Y: false, A: false, B: false } },
-  prevBtn: { X: false, Y: false, A: false, B: false }
+  prevBtn: { X: false, Y: false, A: false, B: false },
+  navLock: false
 };
+
+// Carrega o fundo da estação inicial para a tela de título estilo Mega Man
+(async () => {
+  state.assets.titleBg = await loadKeyedImage(STAGES[0].backgroundPath, { r: -1, g: -1, b: -1 }, 0);
+  const hero = HEROES[state.heroIdx];
+  state.assets.heroSheet = await loadKeyedImage(hero.spritePath, { r: 255, g: 0, b: 255 }, 55);
+})();
 
 function spawnWave() {
   const stage = STAGES[state.stageIdx];
+  const diff = DIFFICULTIES[state.difficultyIdx];
   const hpBoost = state.stageIdx * 20;
+  const baseHp = Math.round((70 + hpBoost) * diff.hpMult);
+  const bossHp = Math.round((170 + hpBoost * 2) * diff.hpMult);
   state.enemies = [
-    { x: 640, y: 525, hp: 70 + hpBoost, maxHp: 70 + hpBoost, isBoss: false, hurtTimer: 0, attackCooldown: 1.1, lastHitId: -1, animTimer: 0, animFrame: 0 },
-    { x: 960, y: 585, hp: 70 + hpBoost, maxHp: 70 + hpBoost, isBoss: false, hurtTimer: 0, attackCooldown: 1.35, lastHitId: -1, animTimer: 0, animFrame: 0 },
-    { x: 1180, y: 555, hp: 170 + hpBoost * 2, maxHp: 170 + hpBoost * 2, isBoss: true, name: stage.bossName, hurtTimer: 0, attackCooldown: 1.25, lastHitId: -1, animTimer: 0, animFrame: 0 }
+    { x: 640, y: 525, hp: baseHp, maxHp: baseHp, isBoss: false, hurtTimer: 0, attackCooldown: 1.1, lastHitId: -1, animTimer: 0, animFrame: 0 },
+    { x: 960, y: 585, hp: baseHp, maxHp: baseHp, isBoss: false, hurtTimer: 0, attackCooldown: 1.35, lastHitId: -1, animTimer: 0, animFrame: 0 },
+    { x: 1180, y: 555, hp: bossHp, maxHp: bossHp, isBoss: true, name: stage.bossName, hurtTimer: 0, attackCooldown: 1.25, lastHitId: -1, animTimer: 0, animFrame: 0 }
   ];
   state.projectiles = [];
   state.particles = [];
@@ -84,12 +108,10 @@ async function initAssets() {
   state.player.vz = 0;
   state.player.hp = state.player.maxHp;
 
-  // Fundo sem chroma-key; sprites com chroma-key magenta (#FF00FF)
   state.assets.stageBg = await loadKeyedImage(stage.backgroundPath, { r: -1, g: -1, b: -1 }, 0);
   state.assets.heroSheet = await loadKeyedImage(hero.spritePath, { r: 255, g: 0, b: 255 }, 55);
   state.assets.enemySheet = await loadKeyedImage("../assets/sprites/sprite_inimigos_baixada.jpg", { r: 255, g: 0, b: 255 }, 55);
   state.assets.bossSheet = await loadKeyedImage("../assets/sprites/sprite_chefoes_estacoes.jpg", { r: 255, g: 0, b: 255 }, 55);
-  // Sem caminho quebrado (logan_2013_marker.png removido): usa o sprite do Logan desenhado via canvas ou sprite sheet real
   state.assets.arsenalSheet = await loadKeyedImage("../assets/sprites/sprite_arsenal_logan2013_itens_vfx.jpg", { r: 255, g: 0, b: 255 }, 55);
   spawnWave();
 }
@@ -99,9 +121,11 @@ function cycleStage(dir) {
   updateHudHeader();
 }
 
-function cycleHero(dir = 1) {
+async function cycleHero(dir = 1) {
   state.heroIdx = (state.heroIdx + dir + HEROES.length) % HEROES.length;
   updateHudHeader();
+  const hero = HEROES[state.heroIdx];
+  state.assets.heroSheet = await loadKeyedImage(hero.spritePath, { r: 255, g: 0, b: 255 }, 55);
   if (state.phase === "combat") initAssets();
 }
 
@@ -118,10 +142,16 @@ function updateHudHeader() {
   const hero = HEROES[state.heroIdx];
   const stageEl = document.getElementById("hud-stage");
   const infoEl = document.getElementById("hud-info");
-  if (stageEl) stageEl.textContent = state.phase === "menu"
-    ? `TODO BAIXADA — MAPA RIO: ${stage.title}`
-    : `${stage.title} (${stage.zone})`;
-  if (infoEl) infoEl.textContent = `1P: ${hero.name.toUpperCase()} • HP: ${Math.ceil(state.player.hp)} • SP: ${Math.floor(state.player.sp)}%`;
+  if (state.phase === "title" || state.phase === "options" || state.phase === "hero_select") {
+    if (stageEl) stageEl.textContent = "TODO BAIXADA — ARCADE 16-BIT";
+    if (infoEl) infoEl.textContent = `MODO: ${DIFFICULTIES[state.difficultyIdx].label} • SOM: ${audio.muted ? "OFF" : "ON"}`;
+  } else if (state.phase === "menu") {
+    if (stageEl) stageEl.textContent = `TODO BAIXADA — MAPA RIO: ${stage.title}`;
+    if (infoEl) infoEl.textContent = `1P: ${hero.name.toUpperCase()} • SCORE: ${String(state.score).padStart(6, "0")} • SP: ${Math.floor(state.player.sp)}%`;
+  } else {
+    if (stageEl) stageEl.textContent = `${stage.title} (${stage.zone})`;
+    if (infoEl) infoEl.textContent = `1P: ${hero.name.toUpperCase()} • HP: ${Math.ceil(state.player.hp)} • SP: ${Math.floor(state.player.sp)}%`;
+  }
 }
 
 // --- CONTROLE ANALÓGICO BOLINHA (THUMBSTICK) ---
@@ -160,6 +190,7 @@ function handleStick(clientX, clientY) {
 function resetStick() {
   stickPointerId = null;
   menuStepLock = false;
+  state.navLock = false;
   stickKnob.style.transform = "translate(0px, 0px)";
   state.input.mx = 0;
   state.input.my = 0;
@@ -198,21 +229,20 @@ document.querySelectorAll(".btn-xyab").forEach((btn) => {
   btn.addEventListener("pointercancel", release);
 });
 
-const keyMap = { j: "X", x: "X", k: "Y", y: "Y", l: "A", " ": "A", i: "B", b: "B" };
+const keyMap = { j: "X", x: "X", k: "Y", y: "Y", l: "A", " ": "A", i: "B", b: "B", enter: "A", escape: "B" };
 window.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
   if (keyMap[k]) state.input.btn[keyMap[k]] = true;
-  if (e.key === "ArrowLeft") state.input.mx = -1;
-  if (e.key === "ArrowRight") state.input.mx = 1;
-  if (e.key === "ArrowUp") state.input.my = -1;
-  if (e.key === "ArrowDown") state.input.my = 1;
-  if (e.key === "Enter" && state.phase === "menu") startZoomIntoStage();
+  if (e.key === "ArrowLeft" || k === "a") state.input.mx = -1;
+  if (e.key === "ArrowRight" || k === "d") state.input.mx = 1;
+  if (e.key === "ArrowUp" || k === "w") state.input.my = -1;
+  if (e.key === "ArrowDown" || k === "s") state.input.my = 1;
 });
 window.addEventListener("keyup", (e) => {
   const k = e.key.toLowerCase();
   if (keyMap[k]) state.input.btn[keyMap[k]] = false;
-  if (e.key === "ArrowLeft" || e.key === "ArrowRight") state.input.mx = 0;
-  if (e.key === "ArrowUp" || e.key === "ArrowDown") state.input.my = 0;
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight" || k === "a" || k === "d") state.input.mx = 0;
+  if (e.key === "ArrowUp" || e.key === "ArrowDown" || k === "w" || k === "s") state.input.my = 0;
 });
 
 function spawnBurst(x, y, color, count = 8) {
@@ -233,6 +263,242 @@ function getJustPressed() {
   };
   state.prevBtn = { ...cur };
   return jp;
+}
+
+// --- TELA DE TÍTULO ESTILO MEGA MAN ---
+function updateTitleScreen(dt, pressed) {
+  state.titleBlinkTimer += dt;
+  state.titleBgScroll = (state.titleBgScroll + dt * 18) % 240;
+
+  if (Math.abs(state.input.my) < 0.35 && Math.abs(state.input.mx) < 0.35) {
+    state.navLock = false;
+  }
+
+  if (state.phase === "title") {
+    if (!state.navLock && state.input.my > 0.6) {
+      state.titleCursor = (state.titleCursor + 1) % TITLE_MENU_ITEMS.length;
+      state.navLock = true;
+      audio.hit();
+    } else if (!state.navLock && state.input.my < -0.6) {
+      state.titleCursor = (state.titleCursor - 1 + TITLE_MENU_ITEMS.length) % TITLE_MENU_ITEMS.length;
+      state.navLock = true;
+      audio.hit();
+    }
+    if (pressed.X) {
+      state.titleCursor = (state.titleCursor - 1 + TITLE_MENU_ITEMS.length) % TITLE_MENU_ITEMS.length;
+      audio.hit();
+    }
+    if (pressed.Y) {
+      state.titleCursor = (state.titleCursor + 1) % TITLE_MENU_ITEMS.length;
+      audio.hit();
+    }
+    if (pressed.A) {
+      audio.special();
+      if (state.titleCursor === 0) state.phase = "menu";
+      else if (state.titleCursor === 1) state.phase = "hero_select";
+      else if (state.titleCursor === 2) {
+        state.optionCursor = 0;
+        state.phase = "options";
+      }
+    }
+  } else if (state.phase === "options") {
+    if (!state.navLock && (state.input.my > 0.6 || state.input.my < -0.6)) {
+      state.optionCursor = (state.optionCursor + 1) % 3;
+      state.navLock = true;
+      audio.hit();
+    }
+    if (pressed.X || (!state.navLock && state.input.mx < -0.6)) {
+      if (state.optionCursor === 0) audio.toggleMute();
+      else if (state.optionCursor === 1) {
+        state.difficultyIdx = (state.difficultyIdx - 1 + DIFFICULTIES.length) % DIFFICULTIES.length;
+      }
+      state.navLock = true;
+      audio.hit();
+    }
+    if (pressed.Y || (!state.navLock && state.input.mx > 0.6)) {
+      if (state.optionCursor === 0) audio.toggleMute();
+      else if (state.optionCursor === 1) {
+        state.difficultyIdx = (state.difficultyIdx + 1) % DIFFICULTIES.length;
+      }
+      state.navLock = true;
+      audio.hit();
+    }
+    if (pressed.A) {
+      if (state.optionCursor === 0) audio.toggleMute();
+      else if (state.optionCursor === 1) {
+        state.difficultyIdx = (state.difficultyIdx + 1) % DIFFICULTIES.length;
+      } else {
+        state.phase = "title";
+      }
+      audio.hit();
+    }
+    if (pressed.B) {
+      state.phase = "title";
+      audio.hit();
+    }
+  } else if (state.phase === "hero_select") {
+    if (pressed.X || (!state.navLock && state.input.mx < -0.6)) {
+      cycleHero(-1);
+      state.navLock = true;
+      audio.hit();
+    }
+    if (pressed.Y || (!state.navLock && state.input.mx > 0.6)) {
+      cycleHero(1);
+      state.navLock = true;
+      audio.hit();
+    }
+    if (pressed.A) {
+      audio.special();
+      state.phase = "menu";
+    }
+    if (pressed.B) {
+      audio.hit();
+      state.phase = "title";
+    }
+  }
+}
+
+function drawTitleScreen() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Fundo da estação com escurecimento dramático estilo arcade 16-bit
+  if (state.assets.titleBg) {
+    ctx.drawImage(state.assets.titleBg, -state.titleBgScroll * 0.25, 0, canvas.width + 80, canvas.height);
+  } else {
+    ctx.fillStyle = "#090f1d";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  grad.addColorStop(0, "rgba(7, 12, 26, 0.88)");
+  grad.addColorStop(0.5, "rgba(7, 12, 26, 0.58)");
+  grad.addColorStop(1, "rgba(7, 12, 26, 0.92)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Faixa de scanlines sutis
+  ctx.fillStyle = "rgba(0, 0, 0, 0.16)";
+  for (let y = 0; y < canvas.height; y += 4) {
+    ctx.fillRect(0, y, canvas.width, 1);
+  }
+
+  // Logo principal estilo Mega Man
+  ctx.textAlign = "center";
+  ctx.font = "900 84px monospace";
+  ctx.fillStyle = "#0f172a";
+  ctx.fillText("TODO BAIXADA", canvas.width / 2 + 6, 176);
+  ctx.strokeStyle = "#1d4ed8";
+  ctx.lineWidth = 10;
+  ctx.strokeText("TODO BAIXADA", canvas.width / 2, 170);
+  const logoGrad = ctx.createLinearGradient(0, 95, 0, 175);
+  logoGrad.addColorStop(0, "#fef08a");
+  logoGrad.addColorStop(0.5, "#f59e0b");
+  logoGrad.addColorStop(1, "#ea580c");
+  ctx.fillStyle = logoGrad;
+  ctx.fillText("TODO BAIXADA", canvas.width / 2, 170);
+
+  ctx.font = "bold 22px monospace";
+  ctx.fillStyle = "#38bdf8";
+  ctx.fillText("SUPERVIA • 16-BIT FAMILY ARCADE", canvas.width / 2, 214);
+
+  if (state.phase === "title") {
+    // Menu central estilo Mega Man X (GAME START / HERO SELECT / OPTION MODE)
+    ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 3;
+    ctx.fillRect(canvas.width / 2 - 210, 310, 420, 210);
+    ctx.strokeRect(canvas.width / 2 - 210, 310, 420, 210);
+
+    TITLE_MENU_ITEMS.forEach((item, idx) => {
+      const y = 372 + idx * 56;
+      const selected = idx === state.titleCursor;
+      ctx.font = selected ? "bold 32px monospace" : "bold 26px monospace";
+      ctx.fillStyle = selected ? "#fde047" : "#cbd5e1";
+      ctx.fillText(item, canvas.width / 2 + 12, y);
+
+      if (selected && Math.floor(state.titleBlinkTimer * 4) % 2 === 0) {
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillText("►", canvas.width / 2 - 145, y);
+      }
+    });
+
+    ctx.font = "16px monospace";
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText("[CIMA/BAIXO] ou [X/Y] MOVER  •  [A / ENTER] CONFIRMAR", canvas.width / 2, 585);
+  } else if (state.phase === "options") {
+    // Sub-painel OPTION MODE
+    const bx = canvas.width / 2 - 250;
+    const by = 290;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 3;
+    ctx.fillRect(bx, by, 500, 250);
+    ctx.strokeRect(bx, by, 500, 250);
+
+    ctx.font = "bold 28px monospace";
+    ctx.fillStyle = "#fbbf24";
+    ctx.fillText("OPTION MODE", canvas.width / 2, by + 48);
+
+    const rows = [
+      `ÁUDIO / SFX:  < ${audio.muted ? "OFF" : "ON"} >`,
+      `DIFICULDADE:  < ${DIFFICULTIES[state.difficultyIdx].label} >`,
+      "VOLTAR AO TÍTULO"
+    ];
+    rows.forEach((txt, idx) => {
+      const y = by + 110 + idx * 50;
+      const selected = idx === state.optionCursor;
+      ctx.font = selected ? "bold 24px monospace" : "22px monospace";
+      ctx.fillStyle = selected ? "#fde047" : "#e2e8f0";
+      ctx.fillText(selected ? `► ${txt}` : txt, canvas.width / 2, y);
+    });
+
+    ctx.font = "15px monospace";
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText("[A] ALTERAR / CONFIRMAR  •  [B / ESC] VOLTAR", canvas.width / 2, 590);
+  } else if (state.phase === "hero_select") {
+    // Tela HERO SELECT antes do mapa
+    const hero = HEROES[state.heroIdx];
+    const bx = canvas.width / 2 - 330;
+    const by = 270;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+    ctx.strokeStyle = "#22c55e";
+    ctx.lineWidth = 3;
+    ctx.fillRect(bx, by, 660, 290);
+    ctx.strokeRect(bx, by, 660, 290);
+
+    ctx.font = "bold 26px monospace";
+    ctx.fillStyle = "#22c55e";
+    ctx.fillText(`◄  ${hero.name.toUpperCase()}  ►`, canvas.width / 2, by + 46);
+
+    ctx.font = "16px monospace";
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillText(`${hero.tag}  •  ESPECIAL: ${hero.specialName}`, canvas.width / 2, by + 76);
+
+    // Prévia do sprite do herói
+    if (state.assets.heroSheet) {
+      drawGridFrame(
+        ctx,
+        state.assets.heroSheet,
+        hero.cols || 3,
+        hero.rows || 2,
+        (hero.rowOffset || 0) * (hero.cols || 3),
+        canvas.width / 2 - 64,
+        by + 92,
+        128,
+        148,
+        false
+      );
+    }
+
+    ctx.font = "14px monospace";
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillText(HERO_LORE[hero.id] ? HERO_LORE[hero.id].slice(0, 72) : "", canvas.width / 2, by + 264);
+
+    ctx.font = "15px monospace";
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText("[ESQ/DIR] ou [X/Y] TROCAR  •  [A] MAPA RIO  •  [B] VOLTAR", canvas.width / 2, 608);
+  }
+
+  ctx.textAlign = "left";
 }
 
 function applyMeleeHit(rangeX, damage, knock) {
@@ -261,6 +527,7 @@ function applyMeleeHit(rangeX, damage, knock) {
 
 function updateCombat(dt, pressed) {
   const p = state.player;
+  const diff = DIFFICULTIES[state.difficultyIdx];
   if (p.hitstop > 0) {
     p.hitstop = Math.max(0, p.hitstop - dt);
     return;
@@ -370,7 +637,7 @@ function updateCombat(dt, pressed) {
 
   updateEnemies(state, dt, audio, (dmg) => {
     if (p.invulnTimer <= 0) {
-      p.hp = Math.max(0, p.hp - dmg);
+      p.hp = Math.max(0, p.hp - Math.round(dmg * diff.dmgMult));
       p.invulnTimer = 0.6;
       if (p.hp <= 0) state.phase = "gameover";
     }
@@ -390,7 +657,6 @@ function drawLogan(x, y, facing) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(facing, 1);
-  // Marcador estilizado do Renault Logan 2013
   ctx.fillStyle = "#cbd5e1";
   ctx.fillRect(-24, -10, 48, 16);
   ctx.fillStyle = "#1e293b";
@@ -595,7 +861,10 @@ function loop(now) {
   lastTime = now;
   const pressed = getJustPressed();
 
-  if (state.phase === "menu") {
+  if (state.phase === "title" || state.phase === "options" || state.phase === "hero_select") {
+    updateTitleScreen(dt, pressed);
+    drawTitleScreen();
+  } else if (state.phase === "menu") {
     if (pressed.X) cycleStage(-1);
     if (pressed.Y) cycleStage(1);
     if (pressed.B) cycleHero(1);
@@ -614,7 +883,14 @@ function loop(now) {
     ctx.font = "bold 46px monospace";
     ctx.textAlign = "center";
     ctx.fillText(state.phase === "victory" ? "VITÓRIA DA FAMÍLIA!" : "GAME OVER", canvas.width / 2, canvas.height / 2);
+    ctx.font = "20px monospace";
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillText("[A / ENTER] VOLTAR AO TÍTULO", canvas.width / 2, canvas.height / 2 + 54);
     ctx.textAlign = "left";
+    if (pressed.A) {
+      state.phase = "title";
+      state.score = 0;
+    }
   }
 
   updateHudHeader();

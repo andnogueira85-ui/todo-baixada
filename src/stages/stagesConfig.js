@@ -1,39 +1,74 @@
-// Corredor de estações da SuperVia: Gramacho -> Corte Oito -> ... -> Central do Brasil
+// Corredor de cenários emblemáticos do Rio de Janeiro (Capital + Baixada)
+// Inclui Estações de Trem como estágio dedicado + Lapa, Copacabana, Parque de Madureira e Praia da Barra
 export const STAGES = [
   {
-    id: "gramacho",
+    id: "estacoes_trem",
     number: "01",
-    title: "ESTAÇÃO GRAMACHO",
-    line: "Ramal Saracuruna • Duque de Caxias",
+    title: "ESTAÇÕES DE TREM",
+    line: "Baixada ➔ Central do Brasil",
+    zone: "Baixada / Ramal Saracuruna",
+    mapX: 300,
+    mapY: 205,
     backgroundPath: "../assets/stages/stage_01_gramacho_bg.jpg",
-    introText: "O trem encosta em Gramacho. A família desce na plataforma para abrir caminho pelo ramal.",
+    introText: "O trem encosta na plataforma. A família abre caminho pelas estações rumo ao Centro.",
     bossName: "Barão da Banca",
-    nextStageId: "corte_oito",
-    transitionImage: "../assets/transitions/stage1_to_stage2.jpg",
-    transitionCaption: "Fim de tarde no Ramal Saracuruna: o grupo parte de Gramacho rumo a Corte Oito."
+    nextStageId: "parque_madureira",
+    transitionImage: "../assets/transitions/stage1_to_stage2.jpg"
   },
   {
-    id: "corte_oito",
+    id: "parque_madureira",
     number: "02",
-    title: "ESTAÇÃO CORTE OITO",
-    line: "Ramal Saracuruna • Duque de Caxias",
-    backgroundPath: "../assets/stages/stage_02_corte_oito_intro.jpg",
-    introText: "Chegada a Corte Oito ao pôr do sol. Novos capangas fecham a passagem junto à linha.",
-    bossName: "Capanga-Mor do Desvio",
-    nextStageId: "central_do_brasil",
-    transitionImage: "../assets/transitions/stage1_to_stage2.jpg",
-    transitionCaption: "Avançando pelos trilhos rumo ao terminal da Central do Brasil."
+    title: "PARQUE DE MADUREIRA",
+    line: "Zona Norte • Capital",
+    zone: "Zona Norte",
+    mapX: 500,
+    mapY: 295,
+    backgroundPath: "../assets/stages/stage_madureira_bg.jpg",
+    introText: "Pistas, praças e muito espaço aberto em Madureira. Hora do controle de multidão!",
+    bossName: "Rei do Passinho Malandro",
+    nextStageId: "lapa",
+    transitionImage: null
   },
   {
-    id: "central_do_brasil",
+    id: "lapa",
+    number: "03",
+    title: "LAPA",
+    line: "Centro Histórico • Noite",
+    zone: "Centro",
+    mapX: 730,
+    mapY: 365,
+    backgroundPath: "../assets/stages/stage_lapa_bg.jpg",
+    introText: "Sob os Arcos da Lapa, o combate fica fechado entre o calçamento e os sobrados.",
+    bossName: "Capanga-Mor dos Arcos",
+    nextStageId: "copacabana",
+    transitionImage: null
+  },
+  {
+    id: "copacabana",
+    number: "04",
+    title: "COPACABANA",
+    line: "Zona Sul • Orla",
+    zone: "Zona Sul",
+    mapX: 920,
+    mapY: 475,
+    backgroundPath: "../assets/stages/stage_copacabana_bg.jpg",
+    introText: "Calçadão em pedras portuguesas, quiosques e disputas intensas à beira-mar.",
+    bossName: "Magnata do Quiosque",
+    nextStageId: "praia_barra",
+    transitionImage: null
+  },
+  {
+    id: "praia_barra",
     number: "FINAL",
-    title: "CENTRAL DO BRASIL",
-    line: "Terminal Central • Confronto Final",
-    backgroundPath: "../assets/stages/stage_final_central_do_brasil_bg.jpg",
-    introText: "O relógio da Central marca o acerto final no saguão e nas plataformas.",
-    bossName: "Comandante da Central",
+    title: "PRAIA DA BARRA",
+    line: "Barra da Tijuca • Litoral",
+    zone: "Barra / Zona Oeste",
+    mapX: 485,
+    mapY: 535,
+    backgroundPath: "../assets/stages/stage_praia_barra_bg.jpg",
+    introText: "Faixa de areia extensa e confronto final na orla da Barra da Tijuca!",
+    bossName: "Comandante da Orla",
     nextStageId: null,
-    transitionImage: null,
-    transitionCaption: "Vitória da família no terminal da Central do Brasil!"
+    transitionImage: null
   }
 ];

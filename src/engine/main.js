@@ -21,63 +21,56 @@ const WORLD = {
   playerMaxX: 2480
 };
 
-const HERO_LORE = {
-  anderson: "Cabelo baixo com dreads/twists, óculos nerd, cavanhaque longo, camisa branca dobrada, calça marfim, sapato marrom, mochila de notebook e Havaianas. Arma 100%.",
-  priscila: "Visual Lara Croft negra com tranças longas e coldres táticos. Força 100%, Velocidade 80%, Agilidade 80%.",
-  andressa: "Estética Barbie negra estilosa, cabelo longo liso escuro e visual rosa. Tesoura profissional e navalha de barbeiro.",
-  adrielly: "Estatura menor, pele mais clara, óculos, blusa rosa e jeans. Faixas de Muay Thai e enciclopédias pesadas."
-};
-
 const TITLE_MENU_ITEMS = ["GAME START", "HERO SELECT", "OPTION MODE"];
 
 const DIFFICULTIES = [
-  { id: "normal", label: "NORMAL",  hpMult: 1.0,  dmgMult: 1.0 },
-  { id: "hard",   label: "DIFÍCIL", hpMult: 1.35, dmgMult: 1.25 },
-  { id: "arcade", label: "ARCADE",  hpMult: 1.7,  dmgMult: 1.5 }
+  { id: "normal", label: "NORMAL", hpMult: 1.0, dmgMult: 1.0 },
+  { id: "hard", label: "DIFÍCIL", hpMult: 1.35, dmgMult: 1.25 },
+  { id: "arcade", label: "ARCADE", hpMult: 1.7, dmgMult: 1.5 }
 ];
 
 const COMBO_RANKS = [
-  { min: 0,  label: "",         color: "#94a3b8" },
-  { min: 5,  label: "NICE!",    color: "#38bdf8" },
-  { min: 10, label: "GREAT!",   color: "#4ade80" },
+  { min: 0, label: "", color: "#94a3b8" },
+  { min: 5, label: "NICE!", color: "#38bdf8" },
+  { min: 10, label: "GREAT!", color: "#4ade80" },
   { min: 18, label: "AWESOME!", color: "#fbbf24" },
-  { min: 28, label: "SUPER!",   color: "#f97316" },
-  { min: 40, label: "ULTRA!",   color: "#ef4444" },
-  { min: 55, label: "LEGEND!",  color: "#e879f9" }
+  { min: 28, label: "SUPER!", color: "#f97316" },
+  { min: 40, label: "ULTRA!", color: "#ef4444" },
+  { min: 55, label: "LEGEND!", color: "#e879f9" }
 ];
 
 const CLEAR_RANKS = [
   { id: "S", minScore: 0.88, color: "#fef08a", bonus: 5000, label: "RANK S — PERFEITO" },
   { id: "A", minScore: 0.72, color: "#4ade80", bonus: 2500, label: "RANK A — ÓTIMO" },
   { id: "B", minScore: 0.50, color: "#38bdf8", bonus: 1000, label: "RANK B — BOM" },
-  { id: "C", minScore: 0.00, color: "#94a3b8", bonus: 300,  label: "RANK C — CLEAR" }
+  { id: "C", minScore: 0.00, color: "#94a3b8", bonus: 300, label: "RANK C — CLEAR" }
 ];
 
 const FALLBACK_WEAPONS = {
-  pistol:  { name: "Pistola Logan",  dmg: 28, speed: 760, life: 0.70, ammoCost: 1, cooldown: 0.14, color: "#fbbf24", spread: 0 },
-  shotgun: { name: "Espingarda 12",  dmg: 36, speed: 620, life: 0.55, ammoCost: 2, cooldown: 0.28, color: "#fb923c", spread: 2 },
-  smg:     { name: "SMG Baixada",    dmg: 16, speed: 920, life: 0.45, ammoCost: 1, cooldown: 0.09, color: "#a3e635", spread: 0 },
-  rifle:   { name: "Rifle SuperVia", dmg: 44, speed: 980, life: 0.80, ammoCost: 1, cooldown: 0.18, color: "#f87171", spread: 0 }
+  melee: { id: "melee", name: "Golpe Próprio", dmg: 18, range: 95, speed: 0, life: 0, ammoCost: 0, cooldown: 0.16, color: "#38bdf8", spread: 0, infinite: true },
+  pistol: { id: "pistol", name: "Pistola .40", dmg: 28, range: 460, speed: 760, life: 0.70, ammoCost: 1, cooldown: 0.14, color: "#fbbf24", spread: 0, infinite: false },
+  shotgun: { id: "shotgun", name: "Escopeta 12", dmg: 36, range: 280, speed: 620, life: 0.55, ammoCost: 2, cooldown: 0.28, color: "#fb923c", spread: 2, infinite: false },
+  rifle: { id: "rifle", name: "Fuzil Longo Alcance", dmg: 44, range: 680, speed: 980, life: 0.80, ammoCost: 1, cooldown: 0.18, color: "#f87171", spread: 0, infinite: false }
 };
 
 const RELIC_CATALOG = {
-  cafe_expresso:     { name: "Café Expresso",       duration: 8,  effect: "speed",    value: 1.35, color: "#d97706", desc: "Velocidade +35%" },
-  biblia_pesada:     { name: "Bíblia Pesada",       duration: 10, effect: "damage",   value: 1.40, color: "#60a5fa", desc: "Dano +40%" },
-  chinelo_havaianas: { name: "Chinelo Havaianas",   duration: 7,  effect: "invuln",   value: 0,    color: "#f472b6", desc: "Invulnerável" },
-  notebook_gamer:    { name: "Notebook Gamer",      duration: 9,  effect: "sp_regen", value: 3.0,  color: "#22c55e", desc: "SP x3" },
-  logan_2013:        { name: "Logan 2013 Turbo",    duration: 8,  effect: "damage",   value: 1.45, color: "#fde047", desc: "Dano +45% e Buzina" }
+  logan_2013: { id: "logan_2013", name: "Miniatura Logan 2013", desc: "Atropelamento turbo + buzina (Dano +45%)", duration: 8, effect: "damage", value: 1.45, color: "#fde047" },
+  chinelao: { id: "chinelao", name: "Chinelão Reforçado", desc: "Impacto sônico em área + invulnerabilidade", duration: 7, effect: "invuln", value: 7, color: "#f472b6" },
+  enciclopedia: { id: "enciclopedia", name: "Pacote de Enciclopédias", desc: "Arremesso pesado + regeneração de SP x3", duration: 9, effect: "sp_regen", value: 3.0, color: "#60a5fa" }
 };
 
 function normalizeWeapons() {
   if (!IMPORTED_WEAPONS || typeof IMPORTED_WEAPONS !== "object") return FALLBACK_WEAPONS;
-  const entries = Object.entries(IMPORTED_WEAPONS).filter(([, cfg]) => cfg && typeof cfg === "object");
-  if (!entries.length) return FALLBACK_WEAPONS;
   const merged = { ...FALLBACK_WEAPONS };
-  for (const [key, cfg] of entries) {
+  for (const [key, cfg] of Object.entries(IMPORTED_WEAPONS)) {
+    if (!cfg || typeof cfg !== "object") continue;
     merged[key] = {
       ...FALLBACK_WEAPONS.pistol,
-      name: cfg.label || cfg.name || key,
-      dmg: cfg.damage ?? cfg.dmg ?? 24,
+      ...(FALLBACK_WEAPONS[key] || {}),
+      id: cfg.id || key,
+      name: cfg.name || cfg.label || key,
+      dmg: cfg.dmg ?? cfg.damage ?? 24,
+      infinite: Boolean(cfg.infinite || cfg.ammo === Infinity || key === "melee"),
       ...cfg
     };
   }
@@ -91,14 +84,15 @@ function normalizeRelics() {
       if (!item?.id) continue;
       catalog[item.id] = {
         ...(catalog[item.id] || { duration: 8, effect: "damage", value: 1.35, color: "#e879f9" }),
+        id: item.id,
         name: item.name || catalog[item.id]?.name || item.id,
-        desc: item.effect || catalog[item.id]?.desc || "Relíquia Especial"
+        desc: item.desc || item.effect || catalog[item.id]?.desc || "Relíquia Especial"
       };
     }
   } else if (IMPORTED_RELICS && typeof IMPORTED_RELICS === "object") {
     for (const [key, item] of Object.entries(IMPORTED_RELICS)) {
       if (item && typeof item === "object") {
-        catalog[key] = { ...(catalog[key] || {}), ...item };
+        catalog[key] = { ...(catalog[key] || {}), ...item, id: item.id || key };
       }
     }
   }
@@ -111,13 +105,13 @@ const WEAPON_KEYS = Object.keys(WEAPONS);
 const RELIC_KEYS = Object.keys(SPECIAL_RELICS);
 
 const ACTION_FRAMES = {
-  idle:      { start: 0, count: 2, speed: 0.22 },
-  walk:      { start: 2, count: 4, speed: 0.11 },
-  jump:      { start: 1, count: 1, speed: 0.20 },
-  combo:     { start: 0, count: 3, speed: 0.08 },
+  idle: { start: 0, count: 2, speed: 0.22 },
+  walk: { start: 2, count: 4, speed: 0.11 },
+  jump: { start: 1, count: 1, speed: 0.20 },
+  combo: { start: 0, count: 3, speed: 0.08 },
   signature: { start: 3, count: 2, speed: 0.10 },
-  special:   { start: 4, count: 2, speed: 0.09 },
-  hurt:      { start: 5, count: 1, speed: 0.15 }
+  special: { start: 4, count: 2, speed: 0.09 },
+  hurt: { start: 5, count: 1, speed: 0.15 }
 };
 
 // -------------------------------------------------
@@ -152,6 +146,7 @@ const state = {
   optionCursor: 0,
   difficultyIdx: 0,
   stageIdx: 0,
+  waveIdx: 0,
   heroIdx: 0,
   score: 0,
   highScore: 0,
@@ -209,6 +204,7 @@ function resetRunStats() {
   state.maxCombo = 0;
   state.kills = 0;
   state.ammo = 24;
+  state.waveIdx = 0;
   state.damageTaken = 0;
   state.stageTime = 0;
   state.lastClearRank = null;
@@ -295,15 +291,15 @@ function getComboRank(combo) {
 }
 
 function getWeapon() {
-  return WEAPONS[state.weaponKey] || FALLBACK_WEAPONS.pistol;
+  return WEAPONS[state.weaponKey] || FALLBACK_WEAPONS.melee;
 }
 
 function cycleWeapon(dir = 1) {
   const idx = WEAPON_KEYS.indexOf(state.weaponKey);
   const next = (idx + dir + WEAPON_KEYS.length) % WEAPON_KEYS.length;
   state.weaponKey = WEAPON_KEYS[next];
-  state.ammo = Math.min(state.maxAmmo, state.ammo + 6);
   const w = getWeapon();
+  if (!w.infinite && state.ammo === 0) state.ammo = Math.min(state.maxAmmo, 6);
   spawnFloatText(state.player.x, state.player.y - 95, w.name.toUpperCase(), w.color, 15);
   audio.hit();
 }
@@ -316,8 +312,8 @@ function spawnPickup(x, y, forcedType = null) {
   let type = forcedType;
   if (!type) {
     if (roll < 0.28) type = "health";
-    else if (roll < 0.52) type = "ammo";
-    else if (roll < 0.68) type = "relic";
+    else if (roll < 0.54) type = "ammo";
+    else if (roll < 0.70) type = "relic";
     else return;
   }
 
@@ -329,8 +325,8 @@ function spawnPickup(x, y, forcedType = null) {
     color = "#fbbf24";
     label = "AMMO";
   } else if (type === "relic") {
-    relicKey = RELIC_KEYS[Math.floor(Math.random() * RELIC_KEYS.length)] || "cafe_expresso";
-    const relic = SPECIAL_RELICS[relicKey] || RELIC_CATALOG.cafe_expresso;
+    relicKey = RELIC_KEYS[Math.floor(Math.random() * RELIC_KEYS.length)] || "logan_2013";
+    const relic = SPECIAL_RELICS[relicKey] || RELIC_CATALOG.logan_2013;
     color = relic.color || "#e879f9";
     label = (relic.name || "RELIC").split(" ")[0].toUpperCase();
   }
@@ -371,7 +367,7 @@ function activateRelic(key) {
   };
 
   if (relic.effect === "speed") p.speedMul = relic.value || 1.35;
-  if (relic.effect === "damage") p.damageMul = relic.value || 1.40;
+  if (relic.effect === "damage") p.damageMul = relic.value || 1.45;
   if (relic.effect === "sp_regen") p.spRegenMul = relic.value || 3.0;
   if (relic.effect === "invuln") p.invulnTimer = Math.max(p.invulnTimer, relic.value || duration);
 
@@ -419,40 +415,48 @@ function createEnemy({ x, y, hp, isBoss = false, name = "INIMIGO", attackCooldow
   };
 }
 
-function spawnWave() {
+function spawnCurrentWave() {
   const stage = STAGES[state.stageIdx] || STAGES[0];
   const diff = DIFFICULTIES[state.difficultyIdx];
-  const hpBoost = state.stageIdx * 22;
-  const baseHp = Math.round((68 + hpBoost) * diff.hpMult);
-  const bossHp = Math.round((165 + hpBoost * 2.1) * diff.hpMult);
-  const baseX = 600 + state.stageIdx * 50;
+  const waves = stage.waves || [];
+  const waveDef = waves[state.waveIdx];
 
-  const wave = [
-    createEnemy({ x: baseX, y: 520, hp: baseHp, name: "Capanga da Linha", attackCooldown: 1.1 }),
-    createEnemy({ x: baseX + 260, y: 580, hp: baseHp, name: "Golpista do Calçadão", attackCooldown: 1.25 }),
+  if (!waveDef) {
+    const hpBoost = state.stageIdx * 22;
+    const baseHp = Math.round((68 + hpBoost) * diff.hpMult);
+    const bossHp = Math.round((165 + hpBoost * 2.1) * diff.hpMult);
+    const baseX = Math.max(state.cameraX + 680, 620);
+    state.enemies = [
+      createEnemy({ x: baseX, y: 520, hp: baseHp, name: "Capanga da Linha", attackCooldown: 1.1 }),
+      createEnemy({ x: baseX + 240, y: 580, hp: baseHp, name: "Golpista do Calçadão", attackCooldown: 1.25 }),
+      createEnemy({ x: baseX + 460, y: 550, hp: bossHp, isBoss: true, name: stage.bossName || "CHEFE", attackCooldown: 1.0 })
+    ];
+    return;
+  }
+
+  const maxSimultaneous = 5;
+  const baseX = Math.max(state.cameraX + 760, (waveDef.lockX || 600) + 120);
+  state.enemies = waveDef.enemies.slice(0, maxSimultaneous).map((cfg, idx) =>
     createEnemy({
-      x: baseX + 500, y: 550, hp: bossHp,
-      isBoss: true, name: stage.bossName || "CHEFE", attackCooldown: 1.0
+      x: baseX + idx * 140,
+      y: cfg.y || 550,
+      hp: Math.round(cfg.hp * diff.hpMult),
+      isBoss: Boolean(cfg.isBoss),
+      name: cfg.name,
+      attackCooldown: cfg.isBoss ? 1.0 : 1.15
     })
-  ];
+  );
 
-  if (state.stageIdx >= 1) {
-    wave.push(createEnemy({
-      x: baseX + 130, y: 500,
-      hp: Math.round(baseHp * 0.8),
-      name: "Baderneiro", attackCooldown: 0.95
-    }));
+  if (waveDef.isBossWave) {
+    spawnFloatText(state.player.x + 120, 420, `CHEFE: ${stage.bossName}`, "#c084fc", 22);
+  } else {
+    spawnFloatText(state.player.x + 120, 420, `ONDA ${state.waveIdx + 1}/${waves.length}`, "#fbbf24", 18);
   }
-  if (state.stageIdx >= 3) {
-    wave.push(createEnemy({
-      x: baseX + 380, y: 610,
-      hp: Math.round(baseHp * 0.9),
-      name: "Segurança Corrupto", attackCooldown: 1.05
-    }));
-  }
+}
 
+function spawnWave() {
   clearScheduledTimers();
-  state.enemies = wave;
+  state.waveIdx = 0;
   state.projectiles = [];
   state.particles = [];
   state.floatTexts = [];
@@ -463,6 +467,7 @@ function spawnWave() {
   state.kills = 0;
   state.maxCombo = 0;
   state.lastClearRank = null;
+  spawnCurrentWave();
 }
 
 async function initAssets() {
@@ -479,6 +484,7 @@ async function initAssets() {
   state.player.action = "idle";
   state.player.invulnTimer = 1.0;
   state.player.fireCooldown = 0;
+  state.weaponKey = hero.defaultWeapon && WEAPONS[hero.defaultWeapon] ? hero.defaultWeapon : "pistol";
   state.combo = 0;
   state.comboTimer = 0;
   clearRelicBuffs(state.player);
@@ -537,12 +543,12 @@ function updateHudHeader() {
     infoEl.textContent = `1P: ${hero.name.toUpperCase()} • SCORE: ${String(state.score).padStart(6, "0")}`;
   } else {
     stageEl.textContent = `${stage.title} (${stage.zone || ""})`;
-    infoEl.textContent = `1P: ${hero.name.toUpperCase()} • HP: ${Math.ceil(state.player.hp)} • ${state.weaponKey.toUpperCase()}`;
+    infoEl.textContent = `1P: ${hero.name.toUpperCase()} • HP: ${Math.ceil(state.player.hp)} • ${getWeapon().name.toUpperCase()}`;
   }
 }
 
 // -------------------------------------------------
-// CONTROLES (TOUCH ANALÓGICO + XYAB + TECLADO)
+// CONTROLES (TOUCH ANALÓGICO + ARMA + XYAB + TECLADO)
 // -------------------------------------------------
 const stickZone = document.getElementById("stick-zone");
 const stickKnob = document.getElementById("stick-knob");
@@ -619,6 +625,20 @@ document.querySelectorAll(".btn-xyab").forEach((btn) => {
   btn.addEventListener("pointerleave", release);
   btn.addEventListener("pointercancel", release);
 });
+
+const btnArma = document.getElementById("btn-arma");
+if (btnArma) {
+  btnArma.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    audio.unlock();
+    cycleWeapon(1);
+    btnArma.classList.add("pressed");
+  });
+  const releaseArma = () => btnArma.classList.remove("pressed");
+  btnArma.addEventListener("pointerup", releaseArma);
+  btnArma.addEventListener("pointerleave", releaseArma);
+  btnArma.addEventListener("pointercancel", releaseArma);
+}
 
 const keyMap = { j: "X", x: "X", k: "Y", y: "Y", l: "A", " ": "A", i: "B", b: "B", enter: "A", escape: "B" };
 
@@ -750,6 +770,22 @@ function updateTitleScreen(dt, pressed) {
   }
 }
 
+function drawWrappedText(text, x, y, maxChars = 64, lineHeight = 18) {
+  const words = String(text || "").split(" ");
+  let line = "";
+  let curY = y;
+  for (const word of words) {
+    if ((line + word).length > maxChars) {
+      ctx.fillText(line.trim(), x, curY);
+      line = `${word} `;
+      curY += lineHeight;
+    } else {
+      line += `${word} `;
+    }
+  }
+  if (line.trim()) ctx.fillText(line.trim(), x, curY);
+}
+
 function drawTitleScreen() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -766,21 +802,6 @@ function drawTitleScreen() {
   grad.addColorStop(1, "rgba(7, 12, 26, 0.92)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  ctx.fillStyle = "rgba(0, 0, 0, 0.16)";
-  for (let y = 0; y < canvas.height; y += 4) ctx.fillRect(0, y, canvas.width, 1);
-
-  ctx.fillStyle = "rgba(254, 240, 138, 0.4)";
-  for (let i = 0; i < 20; i++) {
-    const sx = (i * 137 + state.titleBgScroll * 0.7) % canvas.width;
-    const sy = 30 + (i * 49) % 190;
-    const pulse = 0.4 + Math.sin(state.titleBlinkTimer * 3.2 + i) * 0.6;
-    ctx.globalAlpha = pulse * 0.7;
-    ctx.beginPath();
-    ctx.arc(sx, sy, 1.2 + pulse, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
 
   ctx.textAlign = "center";
   ctx.font = "900 84px monospace";
@@ -804,7 +825,7 @@ function drawTitleScreen() {
   if (state.highScore > 0) {
     ctx.font = "16px monospace";
     ctx.fillStyle = "#fbbf24";
-    ctx.fillText(`HI-SCORE  ${String(state.highScore).padStart(6, "0")}`, canvas.width / 2, 248);
+    ctx.fillText(`HI-SCORE ${String(state.highScore).padStart(6, "0")}`, canvas.width / 2, 248);
   }
 
   if (state.phase === "title") {
@@ -828,7 +849,7 @@ function drawTitleScreen() {
 
     ctx.font = "16px monospace";
     ctx.fillStyle = "#94a3b8";
-    ctx.fillText("[CIMA/BAIXO] ou [X/Y] MOVER  •  [A / ENTER] CONFIRMAR", canvas.width / 2, 585);
+    ctx.fillText("[CIMA/BAIXO] ou [X/Y] MOVER • [A / ENTER] CONFIRMAR", canvas.width / 2, 585);
   } else if (state.phase === "options") {
     const bx = canvas.width / 2 - 250;
     const by = 290;
@@ -843,8 +864,8 @@ function drawTitleScreen() {
     ctx.fillText("OPTION MODE", canvas.width / 2, by + 48);
 
     const rows = [
-      `ÁUDIO / SFX:  < ${audio.muted ? "OFF" : "ON"} >`,
-      `DIFICULDADE:  < ${DIFFICULTIES[state.difficultyIdx].label} >`,
+      `ÁUDIO / SFX: < ${audio.muted ? "OFF" : "ON"} >`,
+      `DIFICULDADE: < ${DIFFICULTIES[state.difficultyIdx].label} >`,
       "VOLTAR AO TÍTULO"
     ];
 
@@ -858,41 +879,41 @@ function drawTitleScreen() {
 
     ctx.font = "15px monospace";
     ctx.fillStyle = "#94a3b8";
-    ctx.fillText("[A] ALTERAR / CONFIRMAR  •  [B / ESC] VOLTAR", canvas.width / 2, 590);
+    ctx.fillText("[A] ALTERAR / CONFIRMAR • [B / ESC] VOLTAR", canvas.width / 2, 590);
   } else if (state.phase === "hero_select") {
-    const hero = HEROES[state.heroIdx];
-    const bx = canvas.width / 2 - 330;
-    const by = 270;
+    const hero = HEROES[state.heroIdx] || HEROES[0];
+    const bx = canvas.width / 2 - 340;
+    const by = 265;
     ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
     ctx.strokeStyle = "#22c55e";
     ctx.lineWidth = 3;
-    ctx.fillRect(bx, by, 660, 290);
-    ctx.strokeRect(bx, by, 660, 290);
+    ctx.fillRect(bx, by, 680, 310);
+    ctx.strokeRect(bx, by, 680, 310);
 
     ctx.font = "bold 26px monospace";
     ctx.fillStyle = "#22c55e";
-    ctx.fillText(`◄  ${hero.name.toUpperCase()}  ►`, canvas.width / 2, by + 46);
+    ctx.fillText(`◄ ${(hero.displayName || hero.name).toUpperCase()} ►`, canvas.width / 2, by + 44);
 
     ctx.font = "16px monospace";
     ctx.fillStyle = "#38bdf8";
-    ctx.fillText(`${hero.tag || ""}  •  ESPECIAL: ${hero.specialName || "—"}`, canvas.width / 2, by + 76);
+    ctx.fillText(`${hero.tag || ""} • ESPECIAL: ${hero.specialName || "—"}`, canvas.width / 2, by + 74);
 
     if (state.assets.heroSheet) {
       drawGridFrame(
         ctx, state.assets.heroSheet,
         hero.cols || 3, hero.rows || 2,
         (hero.rowOffset || 0) * (hero.cols || 3),
-        canvas.width / 2 - 64, by + 92, 128, 148, false
+        canvas.width / 2 - 64, by + 90, 128, 148, false
       );
     }
 
     ctx.font = "14px monospace";
     ctx.fillStyle = "#e2e8f0";
-    ctx.fillText((HERO_LORE[hero.id] || "").slice(0, 72), canvas.width / 2, by + 264);
+    drawWrappedText(hero.lore || "", canvas.width / 2, by + 260, 68, 18);
 
     ctx.font = "15px monospace";
     ctx.fillStyle = "#94a3b8";
-    ctx.fillText("[ESQ/DIR] ou [X/Y] TROCAR  •  [A] MAPA RIO  •  [B] VOLTAR", canvas.width / 2, 608);
+    ctx.fillText("[ESQ/DIR] ou [X/Y] TROCAR • [A] MAPA RIO • [B] VOLTAR", canvas.width / 2, 612);
   }
 
   ctx.textAlign = "left";
@@ -1023,8 +1044,24 @@ function updateBossSpecials(dt) {
 function firePlayerWeapon() {
   const p = state.player;
   const w = getWeapon();
+
+  if (w.infinite || w.id === "melee") {
+    p.comboStep = 1;
+    p.action = "combo";
+    p.actionTimer = 0.16;
+    p.attackId += 1;
+    audio.hit();
+    applyMeleeHit(w.range || 95, w.dmg || 18, 22, false);
+    return;
+  }
+
   const cost = w.ammoCost || 1;
-  if (state.ammo < cost || p.fireCooldown > 0) return;
+  if (state.ammo < cost) {
+    state.weaponKey = "melee";
+    spawnFloatText(p.x, p.y - 95, "SEM MUNIÇÃO → GOLPE PRÓPRIO", "#94a3b8", 13);
+    return;
+  }
+  if (p.fireCooldown > 0) return;
 
   p.action = "signature";
   p.actionTimer = 0.20;
@@ -1065,11 +1102,8 @@ function firePlayerWeapon() {
     }
   }
 
-  if (typeof audio.shot === "function") {
-    audio.shot(state.weaponKey);
-  } else {
-    audio.hit();
-  }
+  if (typeof audio.shot === "function") audio.shot(state.weaponKey);
+  else audio.hit();
 }
 
 function triggerPlayerSpecial() {
@@ -1265,10 +1299,10 @@ function updateCombat(dt, pressed) {
     }
   }
 
-  // Especial [B] / Tiro [Y] / Combo Corpo-a-Corpo [X]
+  // Especial [B] / Arma [Y] / Combo Corpo-a-Corpo [X]
   if (pressed.B && p.sp >= 35 && p.action !== "special") {
     triggerPlayerSpecial();
-  } else if (pressed.Y && p.action !== "special" && state.ammo > 0) {
+  } else if (pressed.Y && p.action !== "special") {
     firePlayerWeapon();
   } else if (pressed.X && !["signature", "special"].includes(p.action)) {
     p.comboStep = (p.comboWindow > 0 && p.comboStep < 4) ? p.comboStep + 1 : 1;
@@ -1301,7 +1335,6 @@ function updateCombat(dt, pressed) {
     }
   }
 
-  // Animação do herói
   const animCfg = ACTION_FRAMES[p.action] || ACTION_FRAMES.idle;
   p.animTimer += dt;
   if (p.animTimer >= animCfg.speed) {
@@ -1309,20 +1342,25 @@ function updateCombat(dt, pressed) {
     p.animFrame = (p.animFrame + 1) % Math.max(1, animCfg.count);
   }
 
-  // Câmera com look-ahead
   const lookAhead = p.flip ? -90 : 130;
   const targetCamX = Math.max(0, Math.min(WORLD.width - canvas.width, p.x - canvas.width * 0.35 + lookAhead));
   state.cameraX += (targetCamX - state.cameraX) * Math.min(1, dt * 7.8);
 
-  // IA dos inimigos + padrões especiais dos chefes
   externalUpdateEnemies(state, dt, audio, (dmg) => registerPlayerDamage(dmg));
   updateBossSpecials(dt);
 
   updateProjectiles(dt);
   updatePickupsAndVfx(dt);
 
-  // Conclusão da fase
   if (state.enemies.length === 0 && state.stageIntroTimer <= 0) {
+    const currentStage = STAGES[state.stageIdx];
+    const totalWaves = currentStage?.waves?.length || 1;
+    if (state.waveIdx < totalWaves - 1) {
+      state.waveIdx += 1;
+      spawnCurrentWave();
+      return;
+    }
+
     const rank = calculateClearRank();
     state.lastClearRank = rank;
     state.score += rank.bonus;
@@ -1330,7 +1368,6 @@ function updateCombat(dt, pressed) {
 
     if (typeof audio.stageClear === "function") audio.stageClear();
 
-    const currentStage = STAGES[state.stageIdx];
     if (currentStage?.nextStageId) {
       state.stageClearTimer = 2.6;
       state.phase = "stage_clear";
@@ -1438,32 +1475,6 @@ function drawMapLandmarks(t) {
     ctx.fill();
   }
 
-  ctx.strokeStyle = "#334155";
-  ctx.lineWidth = 10;
-  ctx.beginPath();
-  ctx.moveTo(140, 175);
-  ctx.quadraticCurveTo(460, 265, 760, 355);
-  ctx.quadraticCurveTo(960, 430, 1120, 560);
-  ctx.stroke();
-
-  ctx.strokeStyle = "#94a3b8";
-  ctx.setLineDash([8, 8]);
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  ctx.fillStyle = "#475569";
-  ctx.beginPath();
-  ctx.arc(1030, 415, 22, Math.PI, 0);
-  ctx.lineTo(1058, 435);
-  ctx.lineTo(1002, 435);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = "#f8fafc";
-  ctx.font = "bold 12px monospace";
-  ctx.fillText("ZONA SUL", 996, 452);
-
   ctx.fillStyle = "#cbd5e1";
   ctx.font = "bold 13px monospace";
   ctx.fillText("BAIXADA FLUMINENSE", 150, 96);
@@ -1512,23 +1523,9 @@ function drawMenuAndMap(dt) {
   });
   ctx.stroke();
 
-  ctx.strokeStyle = "#fef08a";
-  ctx.setLineDash([12, 10]);
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.setLineDash([]);
-
   STAGES.forEach((s, i) => {
     const active = i === state.stageIdx;
     const pulse = active ? 16 + Math.sin(t * 7) * 3 : 11;
-    if (active) {
-      ctx.strokeStyle = "rgba(74, 222, 128, 0.55)";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(s.mapX, s.mapY, pulse + 6, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
     ctx.fillStyle = active ? "#22c55e" : "#f97316";
     ctx.strokeStyle = "#0f172a";
     ctx.lineWidth = 3;
@@ -1567,38 +1564,19 @@ function drawMenuAndMap(dt) {
 
     ctx.fillStyle = "#fbbf24";
     ctx.font = "bold 24px monospace";
-    ctx.fillText(hero.name.toUpperCase(), 46, 112);
+    ctx.fillText((hero.displayName || hero.name).toUpperCase(), 46, 112);
 
     ctx.fillStyle = "#38bdf8";
     ctx.font = "14px monospace";
-    ctx.fillText(`Especial [B]: ${hero.specialName || "—"}  •  Chefe: ${target.bossName || "—"}`, 46, 136);
+    ctx.fillText(`Especial [B]: ${hero.specialName || "—"} • Chefe: ${target.bossName || "—"}`, 46, 136);
 
     ctx.fillStyle = "#e2e8f0";
     ctx.font = "13px monospace";
-    const lore = target.introText || HERO_LORE[hero.id] || "";
-    const words = lore.split(" ");
-    let line = "";
-    let y = 162;
-    for (const word of words) {
-      if ((line + word).length > 52) {
-        ctx.fillText(line, 46, y);
-        line = `${word} `;
-        y += 18;
-      } else {
-        line += `${word} `;
-      }
-    }
-    ctx.fillText(line, 46, y);
+    drawWrappedText(target.introText || hero.lore || "", 46, 162, 52, 18);
 
     ctx.fillStyle = "#94a3b8";
     ctx.font = "13px monospace";
     ctx.fillText("[X/Y] Fase • [B] Trocar Herói • [A] Entrar (Zoom)", 46, 252);
-
-    if (state.lastClearRank) {
-      ctx.fillStyle = state.lastClearRank.color;
-      ctx.font = "bold 14px monospace";
-      ctx.fillText(`ÚLTIMO CLEAR: ${state.lastClearRank.id}`, 46, 275);
-    }
   }
 }
 
@@ -1644,15 +1622,13 @@ function drawCombatHUD() {
 
   ctx.fillStyle = "#fde047";
   ctx.font = "bold 14px monospace";
-  ctx.fillText(hero.name.toUpperCase(), 26, 30);
+  ctx.fillText((hero.displayName || hero.name).toUpperCase(), 26, 30);
 
   ctx.fillStyle = "#1e293b";
   ctx.fillRect(26, 40, 210, 13);
   const hpPct = Math.max(0, p.hp / p.maxHp);
   ctx.fillStyle = hpPct > 0.5 ? "#22c55e" : hpPct > 0.25 ? "#fbbf24" : "#ef4444";
   ctx.fillRect(26, 40, 210 * hpPct, 13);
-  ctx.strokeStyle = "#0f172a";
-  ctx.strokeRect(26, 40, 210, 13);
 
   ctx.fillStyle = "#1e293b";
   ctx.fillRect(26, 58, 170, 9);
@@ -1666,12 +1642,13 @@ function drawCombatHUD() {
 
   ctx.fillStyle = w.color || "#fbbf24";
   ctx.font = "bold 12px monospace";
-  ctx.fillText(`${(w.name || state.weaponKey).toUpperCase()}  [${state.ammo}]`, 26, 88);
+  const ammoLabel = w.infinite ? "∞" : state.ammo;
+  ctx.fillText(`${(w.name || state.weaponKey).toUpperCase()} [${ammoLabel}]`, 26, 88);
 
   if (p.activeRelic) {
     ctx.fillStyle = p.activeRelic.color || "#e879f9";
     ctx.font = "11px monospace";
-    ctx.fillText(`${p.activeRelic.name} ${p.activeRelic.timer.toFixed(1)}s`, 200, 88);
+    ctx.fillText(`${p.activeRelic.name} ${p.activeRelic.timer.toFixed(1)}s`, 190, 88);
   }
 
   ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
@@ -1686,13 +1663,13 @@ function drawCombatHUD() {
 
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "13px monospace";
-  ctx.fillText(stage.title || "", canvas.width - 24, 58);
+  ctx.fillText(`${stage.title || ""} • O${state.waveIdx + 1}/${stage.waves?.length || 1}`, canvas.width - 24, 58);
 
   if (state.combo > 1) {
     const rank = getComboRank(state.combo);
     ctx.fillStyle = rank.color;
     ctx.font = "bold 16px monospace";
-    ctx.fillText(`x${state.combo}  ${rank.label}`, canvas.width - 24, 82);
+    ctx.fillText(`x${state.combo} ${rank.label}`, canvas.width - 24, 82);
   } else {
     ctx.fillStyle = "#64748b";
     ctx.font = "12px monospace";
@@ -1793,14 +1770,6 @@ function drawCombat() {
       ctx.fillRect(item.screenX - barW / 2, barY, barW, 7);
       ctx.fillStyle = e.isBoss ? "#c084fc" : "#22c55e";
       ctx.fillRect(item.screenX - barW / 2, barY, barW * Math.max(0, e.hp / e.maxHp), 7);
-
-      if (e.isBoss && e.name) {
-        ctx.fillStyle = "#e9d5ff";
-        ctx.font = "bold 11px monospace";
-        ctx.textAlign = "center";
-        ctx.fillText(e.name, item.screenX, barY - 6);
-        ctx.textAlign = "left";
-      }
     } else if (item.type === "pickup") {
       const pk = item.pickup;
       const bobY = Math.sin(pk.bob) * 6;
@@ -1825,16 +1794,10 @@ function drawCombat() {
     ctx.beginPath();
     ctx.arc(sx, pr.y, pr.isSpecial ? 13 : (pr.fromEnemy ? 11 : 9), 0, Math.PI * 2);
     ctx.fill();
-    ctx.globalAlpha = 0.35;
-    ctx.beginPath();
-    ctx.arc(sx - Math.sign(pr.vx || 1) * 12, pr.y, 6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
   }
 
   for (const pt of state.particles) {
-    const alpha = Math.max(0, pt.life / (pt.maxLife || 0.4));
-    ctx.globalAlpha = alpha;
+    ctx.globalAlpha = Math.max(0, pt.life / (pt.maxLife || 0.4));
     ctx.fillStyle = pt.color;
     const s = pt.size || 5;
     ctx.fillRect(pt.x - state.cameraX - s / 2, pt.y - s / 2, s, s);
@@ -1851,23 +1814,12 @@ function drawCombat() {
   ctx.globalAlpha = 1;
   ctx.textAlign = "left";
 
-  ctx.fillStyle = "rgba(0,0,0,0.07)";
-  for (let y = 0; y < canvas.height; y += 3) ctx.fillRect(0, y, canvas.width, 1);
-
   ctx.restore();
   drawCombatHUD();
 }
 
 function drawStageClearOverlay() {
   drawCombat();
-
-  if (state.assets.transitionBg) {
-    ctx.save();
-    ctx.globalAlpha = 0.28;
-    ctx.drawImage(state.assets.transitionBg, 0, 0, canvas.width, canvas.height);
-    ctx.restore();
-  }
-
   ctx.fillStyle = "rgba(7, 12, 26, 0.80)";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -1883,12 +1835,12 @@ function drawStageClearOverlay() {
 
     ctx.fillStyle = "#fbbf24";
     ctx.font = "20px monospace";
-    ctx.fillText(`BÔNUS: +${state.lastClearRank.bonus} PTS  •  COMBO MÁX: x${state.maxCombo}`, canvas.width / 2, canvas.height / 2 + 18);
+    ctx.fillText(`BÔNUS: +${state.lastClearRank.bonus} PTS • COMBO MÁX: x${state.maxCombo}`, canvas.width / 2, canvas.height / 2 + 18);
   }
 
   ctx.fillStyle = "#94a3b8";
   ctx.font = "16px monospace";
-  ctx.fillText(`AVANÇANDO PELO MAPA DO RIO... (${Math.max(0, state.stageClearTimer).toFixed(1)}s)  •  [A] PULAR`, canvas.width / 2, canvas.height / 2 + 78);
+  ctx.fillText(`AVANÇANDO PELO MAPA DO RIO... (${Math.max(0, state.stageClearTimer).toFixed(1)}s) • [A] PULAR`, canvas.width / 2, canvas.height / 2 + 78);
   ctx.textAlign = "left";
 }
 
@@ -1904,23 +1856,11 @@ function drawEndOverlay() {
 
   ctx.fillStyle = "#fbbf24";
   ctx.font = "bold 28px monospace";
-  ctx.fillText(`SCORE  ${String(state.score).padStart(6, "0")}`, canvas.width / 2, canvas.height / 2 - 30);
-
-  ctx.fillStyle = "#e2e8f0";
-  ctx.font = "18px monospace";
-  ctx.fillText(`MAX COMBO x${state.maxCombo}   •   KILLS ${state.kills}   •   TIME ${state.stageTime.toFixed(0)}s`, canvas.width / 2, canvas.height / 2 + 10);
-
-  if (state.lastClearRank) {
-    ctx.fillStyle = state.lastClearRank.color;
-    ctx.font = "bold 26px monospace";
-    ctx.fillText(state.lastClearRank.label, canvas.width / 2, canvas.height / 2 + 55);
-    ctx.font = "16px monospace";
-    ctx.fillText(`+${state.lastClearRank.bonus} pts`, canvas.width / 2, canvas.height / 2 + 82);
-  }
+  ctx.fillText(`SCORE ${String(state.score).padStart(6, "0")}`, canvas.width / 2, canvas.height / 2 - 30);
 
   ctx.fillStyle = "#94a3b8";
   ctx.font = "16px monospace";
-  ctx.fillText("[A / ENTER] VOLTAR AO TÍTULO", canvas.width / 2, canvas.height / 2 + 130);
+  ctx.fillText("[A / ENTER] VOLTAR AO TÍTULO", canvas.width / 2, canvas.height / 2 + 100);
   ctx.textAlign = "left";
 }
 

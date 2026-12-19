@@ -1,9 +1,34 @@
 {
-  "name": "Esquadrão Baixada 16-Bit",
-  "short_name": "Baixada 16-Bit",
+  "name": "ToDo Baixada — Rio 16-Bit Arcade",
+  "short_name": "ToDo Baixada",
+  "description": "Beat 'em up 2D 16-bit da família por Baixada, Lapa, Barra, Copacabana, Madureira, Mangueira e Central do Brasil.",
   "start_url": "./src/index.html",
+  "scope": "./",
   "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
   "orientation": "landscape",
   "background_color": "#090d16",
-  "theme_color": "#0f172a"
+  "theme_color": "#0f172a",
+  "lang": "pt-BR",
+  "categories": ["games", "action", "arcade"],
+  "icons": [
+    {
+      "src": "./assets/portraits/selecao_herois_familia.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Jogar Campanha do Rio",
+      "short_name": "Campanha",
+      "url": "./src/index.html?mode=campaign"
+    },
+    {
+      "name": "Seleção da Família",
+      "short_name": "Elenco",
+      "url": "./src/index.html?screen=roster"
+    }
+  ]
 }

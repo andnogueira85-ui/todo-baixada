@@ -1,0 +1,123 @@
+{
+  "$schema": "./schemas/assets-manifest.schema.json",
+  "version": "2.2.0",
+  "project": "ToDo Baixada",
+  "style": "16-bit CPS-1/CPS-2 arcade pixel art",
+  "basePath": "./assets/",
+  "chromaKey": {
+    "enabled": true,
+    "hex": "#FF00FF",
+    "tolerance": 28
+  },
+  "portraits": {
+    "rosterSelect": "portraits/selecao_herois_familia.jpg"
+  },
+  "sprites": {
+    "heroes": {
+      "andersao": {
+        "sheet": "sprites/sprite_anderson.jpg",
+        "frameWidth": 128,
+        "frameHeight": 128,
+        "pivot": { "x": 64, "y": 120 },
+        "states": {
+          "idle": { "row": 0, "frames": 4, "fps": 6, "loop": true },
+          "walk": { "row": 1, "frames": 6, "fps": 10, "loop": true },
+          "attack": { "row": 2, "frames": 4, "fps": 14, "loop": false },
+          "shoot": { "row": 3, "frames": 3, "fps": 12, "loop": false },
+          "special": { "row": 4, "frames": 5, "fps": 12, "loop": false },
+          "hurt": { "row": 5, "frames": 2, "fps": 8, "loop": false },
+          "ko": { "row": 5, "startCol": 2, "frames": 2, "fps": 6, "loop": false }
+        }
+      },
+      "pripedra": {
+        "sheet": "sprites/sprite_priscila_adrielly_cabelo_liso.jpg",
+        "sheetSlice": { "region": "top", "frameWidth": 128, "frameHeight": 128 },
+        "pivot": { "x": 64, "y": 120 },
+        "states": {
+          "idle": { "row": 0, "frames": 4, "fps": 6, "loop": true },
+          "walk": { "row": 1, "frames": 6, "fps": 11, "loop": true },
+          "attack": { "row": 2, "frames": 4, "fps": 15, "loop": false },
+          "shoot": { "row": 3, "frames": 4, "fps": 14, "loop": false },
+          "special": { "row": 4, "frames": 5, "fps": 14, "loop": false },
+          "hurt": { "row": 5, "frames": 2, "fps": 8, "loop": false },
+          "ko": { "row": 5, "startCol": 2, "frames": 2, "fps": 6, "loop": false }
+        }
+      },
+      "andressarians": {
+        "sheet": "sprites/sprite_andressa.jpg",
+        "frameWidth": 128,
+        "frameHeight": 128,
+        "pivot": { "x": 64, "y": 120 },
+        "states": {
+          "idle": { "row": 0, "frames": 4, "fps": 6, "loop": true },
+          "walk": { "row": 1, "frames": 6, "fps": 11, "loop": true },
+          "attack": { "row": 2, "frames": 5, "fps": 16, "loop": false },
+          "shoot": { "row": 3, "frames": 3, "fps": 12, "loop": false },
+          "special": { "row": 4, "frames": 5, "fps": 14, "loop": false },
+          "hurt": { "row": 5, "frames": 2, "fps": 8, "loop": false },
+          "ko": { "row": 5, "startCol": 2, "frames": 2, "fps": 6, "loop": false }
+        }
+      },
+      "driellyx": {
+        "sheet": "sprites/sprite_priscila_adrielly_cabelo_liso.jpg",
+        "sheetSlice": { "region": "bottom", "frameWidth": 128, "frameHeight": 128 },
+        "pivot": { "x": 64, "y": 120 },
+        "states": {
+          "idle": { "row": 0, "frames": 4, "fps": 6, "loop": true },
+          "walk": { "row": 1, "frames": 6, "fps": 11, "loop": true },
+          "attack": { "row": 2, "frames": 5, "fps": 15, "loop": false },
+          "shoot": { "row": 3, "frames": 3, "fps": 12, "loop": false },
+          "special": { "row": 4, "frames": 6, "fps": 14, "loop": false },
+          "hurt": { "row": 5, "frames": 2, "fps": 8, "loop": false },
+          "ko": { "row": 5, "startCol": 2, "frames": 2, "fps": 6, "loop": false }
+        }
+      }
+    },
+    "enemies": "sprites/sprite_inimigos_baixada.jpg",
+    "enemiesAuthorities": "sprites/sprite_inimigos_autoridades.jpg",
+    "bosses": "sprites/sprite_chefoes_estacoes.jpg",
+    "arsenalAndItems": "sprites/sprite_arsenal_logan2013_itens_vfx.jpg"
+  },
+  "stages": {
+    "baixada_corredor": {
+      "bg": "stages/stage_01_gramacho_bg.jpg",
+      "intro": "stages/stage_02_corte_oito_intro.jpg",
+      "transitionNext": "transitions/transition_gramacho_para_corte_oito.jpg"
+    },
+    "duque_de_caxias": {
+      "bg": "stages/stage_duque_caxias_bg.jpg",
+      "intro": null,
+      "transitionNext": null
+    },
+    "corte_oito": {
+      "bg": "stages/stage_02_corte_oito_bg.jpg",
+      "intro": "stages/stage_02_corte_oito_intro.jpg",
+      "transitionNext": null
+    },
+    "lapa": {
+      "bg": "stages/stage_lapa_bg.jpg",
+      "intro": null,
+      "transitionNext": null
+    },
+    "praia_barra": {
+      "bg": "stages/stage_barra_bg.jpg",
+      "intro": null,
+      "transitionNext": null
+    },
+    "copacabana": {
+      "bg": "stages/stage_copacabana_bg.jpg",
+      "intro": null,
+      "transitionNext": null
+    },
+    "parque_madureira": {
+      "bg": "stages/stage_parque_madureira_bg.jpg",
+      "intro": null,
+      "transitionNext": null
+    },
+    "central_do_brasil": {
+      "bg": "stages/stage_final_central_do_brasil_bg.jpg",
+      "intro": null,
+      "transitionNext": null
+    }
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "version": "1.0.0",
+  "weapons": [
+    {
+      "id": "melee",
+      "name": "Golpe Assinatura",
+      "ammo": null,
+      "damage": 18,
+      "rangeX": 78,
+      "rangeZ": 28,
+      "cooldownMs": 220,
+      "knockback": 120,
+      "fallback": true
+    },
+    {
+      "id": "pistol",
+      "name": "Pistola 9mm",
+      "ammo": 14,
+      "damage": 28,
+      "rangeX": 420,
+      "rangeZ": 26,
+      "cooldownMs": 280,
+      "knockback": 160,
+      "fallback": false
+    },
+    {
+      "id": "shotgun",
+      "name": "Espingarda Calibre 12",
+      "ammo": 6,
+      "damage": 58,
+      "rangeX": 230,
+      "rangeZ": 52,
+      "cooldownMs": 520,
+      "knockback": 340,
+      "spread": 3,
+      "fallback": false
+    },
+    {
+      "id": "rifle",
+      "name": "Rifle Longo Alcance",
+      "ammo": 10,
+      "damage": 44,
+      "rangeX": 620,
+      "rangeZ": 22,
+      "cooldownMs": 360,
+      "knockback": 240,
+      "piercing": true,
+      "fallback": false
+    }
+  ],
+  "relics": [
+    {
+      "id": "logan_2013",
+      "name": "Miniatura Logan 2013",
+      "effect": "turbo_horn_dash",
+      "damage": 90,
+      "cooldownMs": 12000,
+      "vfx": "headlight_sweep_and_horn_ring"
+    },
+    {
+      "id": "chinelao",
+      "name": "Havaianas Dourada",
+      "effect": "sonic_shockwave",
+      "damage": 75,
+      "cooldownMs": 10000,
+      "vfx": "cyan_sound_wave"
+    },
+    {
+      "id": "enciclopedia",
+      "name": "Enciclopédia Pesada",
+      "effect": "stun_aoe_drop",
+      "damage": 65,
+      "cooldownMs": 11000,
+      "vfx": "paper_burst_screen_shake"
+    }
+  ],
+  "heals": [
+    { "id": "cafezinho", "name": "Cafezinho", "heal": 20 },
+    { "id": "mate_gelado", "name": "Mate Gelado", "heal": 35 },
+    { "id": "pastel_feira", "name": "Pastel de Feira", "heal": 45 },
+    { "id": "marmita_completa", "name": "Marmita Completa", "heal": 80 }
+  ]
+}

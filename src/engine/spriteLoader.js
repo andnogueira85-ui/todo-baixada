@@ -1,5 +1,5 @@
 // src/engine/spriteLoader.js
-// Loader de sprites, retratos e cenários compatível com assets/manifest.assets.json (v2.2.0)
+// Loader de sprites, retratos e cenários compatível com assets/manifest.assets.json (v2.3.0)
 
 const DEFAULT_CHROMA = {
   enabled: true,
@@ -61,8 +61,8 @@ function applyChromaKeyToImage(img, chromaConfig) {
   for (let i = 0; i < data.length; i += 4) {
     const dist = Math.sqrt(
       (data[i] - target.r) ** 2 +
-        (data[i + 1] - target.g) ** 2 +
-        (data[i + 2] - target.b) ** 2
+      (data[i + 1] - target.g) ** 2 +
+      (data[i + 2] - target.b) ** 2
     );
     if (dist <= tol) {
       data[i + 3] = 0;

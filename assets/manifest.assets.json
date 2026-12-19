@@ -1,13 +1,13 @@
 {
   "$schema": "./schemas/assets-manifest.schema.json",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "project": "ToDo Baixada",
   "style": "16-bit CPS-1/CPS-2 arcade pixel art",
   "basePath": "./assets/",
   "chromaKey": {
     "enabled": true,
     "hex": "#FF00FF",
-    "tolerance": 28
+    "tolerance": 36
   },
   "portraits": {
     "rosterSelect": "portraits/selecao_herois_familia.jpg"
@@ -80,9 +80,9 @@
   },
   "stages": {
     "baixada_corredor": {
-      "bg": "stages/stage_01_gramacho_bg.jpg",
-      "intro": "stages/stage_02_corte_oito_intro.jpg",
-      "transitionNext": "transitions/transition_gramacho_para_corte_oito.jpg"
+      "bg": "stages/stage_gramacho_bg.jpg",
+      "intro": null,
+      "transitionNext": null
     },
     "duque_de_caxias": {
       "bg": "stages/stage_duque_caxias_bg.jpg",
@@ -90,8 +90,8 @@
       "transitionNext": null
     },
     "corte_oito": {
-      "bg": "stages/stage_02_corte_oito_bg.jpg",
-      "intro": "stages/stage_02_corte_oito_intro.jpg",
+      "bg": "stages/stage_corte_oito_bg.jpg",
+      "intro": null,
       "transitionNext": null
     },
     "lapa": {
@@ -111,6 +111,11 @@
     },
     "parque_madureira": {
       "bg": "stages/stage_parque_madureira_bg.jpg",
+      "intro": null,
+      "transitionNext": null
+    },
+    "mangueira": {
+      "bg": "stages/stage_mangueira_bg.jpg",
       "intro": null,
       "transitionNext": null
     },

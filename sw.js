@@ -1,4 +1,4 @@
-const CACHE_VERSION = "todo-baixada-v2.2.0";
+const CACHE_VERSION = "todo-baixada-v2.3.0";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSETS_CACHE = `${CACHE_VERSION}-assets`;
 const MANIFEST_URL = "./assets/manifest.assets.json";
@@ -9,15 +9,12 @@ const CORE_SHELL_FILES = [
   "./src/index.html",
   "./manifest.json",
   "./assets/manifest.assets.json",
-  "./src/data/arsenal.manifest.json",
-  "./src/data/stages.manifest.json",
   "./src/engine/main.js",
   "./src/engine/roster.js",
   "./src/engine/spriteLoader.js",
   "./src/engine/scrollingStage.js",
   "./src/engine/enemyAI.js",
-  "./src/stages/stagesConfig.js",
-  "./src/audio/soundEngine.js"
+  "./src/stages/stagesConfig.js"
 ];
 
 const FALLBACK_RIO_ASSETS = [
@@ -29,16 +26,15 @@ const FALLBACK_RIO_ASSETS = [
   "./assets/sprites/sprite_inimigos_autoridades.jpg",
   "./assets/sprites/sprite_chefoes_estacoes.jpg",
   "./assets/sprites/sprite_arsenal_logan2013_itens_vfx.jpg",
-  "./assets/stages/stage_01_gramacho_bg.jpg",
-  "./assets/stages/stage_02_corte_oito_bg.jpg",
-  "./assets/stages/stage_02_corte_oito_intro.jpg",
+  "./assets/stages/stage_gramacho_bg.jpg",
+  "./assets/stages/stage_corte_oito_bg.jpg",
   "./assets/stages/stage_duque_caxias_bg.jpg",
   "./assets/stages/stage_lapa_bg.jpg",
   "./assets/stages/stage_barra_bg.jpg",
   "./assets/stages/stage_copacabana_bg.jpg",
   "./assets/stages/stage_parque_madureira_bg.jpg",
-  "./assets/stages/stage_final_central_do_brasil_bg.jpg",
-  "./assets/transitions/transition_gramacho_para_corte_oito.jpg"
+  "./assets/stages/stage_mangueira_bg.jpg",
+  "./assets/stages/stage_final_central_do_brasil_bg.jpg"
 ];
 
 function extractAssetUrlsFromManifest(manifest) {
@@ -74,8 +70,6 @@ function extractAssetUrlsFromManifest(manifest) {
   walk(manifest.portraits);
   walk(manifest.sprites);
   walk(manifest.stages);
-  walk(manifest.audio);
-
   return Array.from(urls);
 }
 
@@ -84,9 +78,7 @@ async function cacheResilient(cache, urls) {
     urls.map(async (url) => {
       try {
         const response = await fetch(url, { cache: "no-cache" });
-        if (response.ok) {
-          await cache.put(url, response);
-        }
+        if (response.ok) await cache.put(url, response);
       } catch (_) {}
     })
   );
@@ -128,23 +120,17 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "SKIP_WAITING") {
-    self.skipWaiting();
-  }
-});
-
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  const isDocumentOrManifest =
+  const isDocOrJson =
     event.request.mode === "navigate" ||
     url.pathname.endsWith(".html") ||
     url.pathname.endsWith(".json");
 
-  if (isDocumentOrManifest) {
+  if (isDocOrJson) {
     event.respondWith(
       fetch(event.request)
         .then((response) => {

@@ -1,4 +1,4 @@
-const CACHE_VERSION = "todo-baixada-v2.0.0";
+const CACHE_VERSION = "todo-baixada-v2.2.0";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSETS_CACHE = `${CACHE_VERSION}-assets`;
 const MANIFEST_URL = "./assets/manifest.assets.json";
@@ -14,6 +14,8 @@ const CORE_SHELL_FILES = [
   "./src/engine/main.js",
   "./src/engine/roster.js",
   "./src/engine/spriteLoader.js",
+  "./src/engine/scrollingStage.js",
+  "./src/engine/enemyAI.js",
   "./src/stages/stagesConfig.js",
   "./src/audio/soundEngine.js"
 ];
@@ -24,28 +26,19 @@ const FALLBACK_RIO_ASSETS = [
   "./assets/sprites/sprite_andressa.jpg",
   "./assets/sprites/sprite_priscila_adrielly_cabelo_liso.jpg",
   "./assets/sprites/sprite_inimigos_baixada.jpg",
+  "./assets/sprites/sprite_inimigos_autoridades.jpg",
   "./assets/sprites/sprite_chefoes_estacoes.jpg",
   "./assets/sprites/sprite_arsenal_logan2013_itens_vfx.jpg",
   "./assets/stages/stage_01_gramacho_bg.jpg",
+  "./assets/stages/stage_02_corte_oito_bg.jpg",
   "./assets/stages/stage_02_corte_oito_intro.jpg",
+  "./assets/stages/stage_duque_caxias_bg.jpg",
   "./assets/stages/stage_lapa_bg.jpg",
-  "./assets/stages/stage_lapa_intro.jpg",
-  "./assets/stages/stage_praia_barra_bg.jpg",
-  "./assets/stages/stage_praia_barra_intro.jpg",
+  "./assets/stages/stage_barra_bg.jpg",
   "./assets/stages/stage_copacabana_bg.jpg",
-  "./assets/stages/stage_copacabana_intro.jpg",
-  "./assets/stages/stage_madureira_bg.jpg",
-  "./assets/stages/stage_madureira_intro.jpg",
-  "./assets/stages/stage_mangueira_bg.jpg",
-  "./assets/stages/stage_mangueira_intro.jpg",
+  "./assets/stages/stage_parque_madureira_bg.jpg",
   "./assets/stages/stage_final_central_do_brasil_bg.jpg",
-  "./assets/stages/stage_final_central_intro.jpg",
-  "./assets/transitions/stage1_to_stage2.jpg",
-  "./assets/transitions/lapa_to_barra.jpg",
-  "./assets/transitions/barra_to_copacabana.jpg",
-  "./assets/transitions/copacabana_to_madureira.jpg",
-  "./assets/transitions/madureira_to_mangueira.jpg",
-  "./assets/transitions/mangueira_to_central.jpg"
+  "./assets/transitions/transition_gramacho_para_corte_oito.jpg"
 ];
 
 function extractAssetUrlsFromManifest(manifest) {

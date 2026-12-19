@@ -1,17 +1,24 @@
 // main.js — Loop principal do ToDo Baixada (Plugado em spriteLoader, scrollingStage e stagesConfig)
 import { STAGES } from "../stages/stagesConfig.js";
-import { loadKeyedImage, drawGridFrame, sortEntitiesByDepth } from "./spriteLoader.js";
+import { SpriteLoader, loadKeyedImage, drawGridFrame } from "./spriteLoader.js";
 import { ScrollingStage } from "./scrollingStage.js";
 
 const canvas = document.getElementById("gameCanvas");
-const ctx = canvas.getContext("2d");
+const ctx = canvas ? canvas.getContext("2d") : null;
 
 const VIRTUAL_W = 1280;
 const VIRTUAL_H = 720;
-canvas.width = VIRTUAL_W;
-canvas.height = VIRTUAL_H;
+if (canvas) {
+  canvas.width = VIRTUAL_W;
+  canvas.height = VIRTUAL_H;
+}
 
 const stageScroll = new ScrollingStage(VIRTUAL_W, VIRTUAL_H);
+let spriteLoader = null;
+
+function sortEntitiesByDepth(list) {
+  return [...list].sort((a, b) => (a.y || 0) - (b.y || 0));
+}
 
 const state = {
   stageIndex: 0,
@@ -24,7 +31,7 @@ const state = {
     enemySheet: null,
     bossSheet: null,
     autoridadesSheet: null,
-    stageBgs: {}
+    stageBgs: {},
   },
   player: {
     x: 180,
@@ -41,11 +48,11 @@ const state = {
     hitTimer: 0,
     invulnTimer: 0,
     speedX: 290,
-    speedY: 195
+    speedY: 195,
   },
   enemies: [],
   keys: new Set(),
-  lastTime: 0
+  lastTime: 0,
 };
 
 // Controles de teclado
@@ -58,10 +65,24 @@ window.addEventListener("keydown", (e) => {
 window.addEventListener("keyup", (e) => state.keys.delete(e.code));
 
 async function initAssets() {
-  state.assets.playerSheet = await loadKeyedImage("../assets/sprites/player_sheet.jpg", { r: 255, g: 0, b: 255 }, 56);
-  state.assets.enemySheet = await loadKeyedImage("../assets/sprites/enemy_sheet.jpg", { r: 255, g: 0, b: 255 }, 56);
-  state.assets.bossSheet = await loadKeyedImage("../assets/sprites/boss_sheet.jpg", { r: 255, g: 0, b: 255 }, 56);
-  state.assets.autoridadesSheet = await loadKeyedImage("../assets/sprites/sprite_inimigos_autoridades.jpg", { r: 255, g: 0, b: 255 }, 56);
+  try {
+    spriteLoader = await SpriteLoader.fromManifestUrl("../assets/manifest.assets.json");
+  } catch (_) {
+    spriteLoader = null;
+  }
+
+  state.assets.playerSheet =
+    spriteLoader?.heroSlices?.get("andersao")?.source ||
+    (await loadKeyedImage("../assets/sprites/sprite_anderson.jpg", { r: 255, g: 0, b: 255 }, 56));
+  state.assets.enemySheet =
+    spriteLoader?.keyedCache?.get("key:./assets/sprites/sprite_inimigos_baixada.jpg:enemies") ||
+    (await loadKeyedImage("../assets/sprites/sprite_inimigos_baixada.jpg", { r: 255, g: 0, b: 255 }, 56));
+  state.assets.bossSheet =
+    spriteLoader?.keyedCache?.get("key:./assets/sprites/sprite_chefoes_estacoes.jpg:bosses") ||
+    (await loadKeyedImage("../assets/sprites/sprite_chefoes_estacoes.jpg", { r: 255, g: 0, b: 255 }, 56));
+  state.assets.autoridadesSheet =
+    spriteLoader?.keyedCache?.get("key:./assets/sprites/sprite_inimigos_autoridades.jpg:enemiesAuthorities") ||
+    (await loadKeyedImage("../assets/sprites/sprite_inimigos_autoridades.jpg", { r: 255, g: 0, b: 255 }, 56));
 
   // Pré-carrega os cenários de todas as fases
   for (const st of STAGES) {
@@ -107,7 +128,7 @@ function spawnWave(wave) {
     facing: -1,
     animTime: Math.random() * 2,
     hitTimer: 0,
-    attackCooldown: 0.9 + Math.random() * 0.8
+    attackCooldown: 0.9 + Math.random() * 0.8,
   }));
 }
 
@@ -210,11 +231,12 @@ function update(dt) {
 }
 
 function drawCombat() {
+  if (!ctx) return;
   stageScroll.drawBackground(ctx, 0.85);
 
   const entities = sortEntitiesByDepth([
     { type: "player", y: state.player.y, ref: state.player },
-    ...state.enemies.map((enemy) => ({ type: "enemy", y: enemy.y, enemy }))
+    ...state.enemies.map((enemy) => ({ type: "enemy", y: enemy.y, enemy })),
   ]);
 
   for (const item of entities) {
@@ -222,14 +244,13 @@ function drawCombat() {
       const p = item.ref;
       const drawX = p.x - stageScroll.cameraX - p.w * 0.5;
       const drawY = p.y - p.h;
-      // Sombra de contato
       ctx.fillStyle = "rgba(0,0,0,0.38)";
       ctx.beginPath();
       ctx.ellipse(drawX + p.w * 0.5, p.y - 6, 36, 12, 0, 0, Math.PI * 2);
       ctx.fill();
 
       const frame = p.hitTimer > 0 ? 3 : p.attackTimer > 0 ? 2 : Math.floor(p.animTime) % 2;
-      if (!drawGridFrame(ctx, state.assets.playerSheet, 4, 2, frame, drawX, drawY, p.w, p.h, p.facing < 0, 2)) {
+      if (!drawGridFrame(ctx, state.assets.playerSheet, 4, 2, frame, drawX, drawY, p.w, p.h, p.facing < 0)) {
         ctx.fillStyle = "#ef4444";
         ctx.fillRect(drawX + 20, drawY + 20, p.w - 40, p.h - 24);
       }
@@ -256,12 +277,11 @@ function drawCombat() {
       const colFrame = e.hitTimer > 0 ? Math.min(3, enemyCfg.cols - 1) : Math.floor(e.animTime) % 2;
       const frameIndex = enemyCfg.rowOffset * enemyCfg.cols + colFrame;
 
-      if (!drawGridFrame(ctx, sheet, enemyCfg.cols, enemyCfg.rows, frameIndex, drawX, drawY, e.w, e.h, e.facing < 0, 2)) {
+      if (!drawGridFrame(ctx, sheet, enemyCfg.cols, enemyCfg.rows, frameIndex, drawX, drawY, e.w, e.h, e.facing < 0)) {
         ctx.fillStyle = e.isBoss ? "#a855f7" : isAutoridade ? "#2563eb" : "#f59e0b";
         ctx.fillRect(drawX + 18, drawY + 20, e.w - 36, e.h - 24);
       }
 
-      // Barra de vida do inimigo
       const bw = 64;
       const ratio = Math.max(0, e.hp / e.maxHp);
       ctx.fillStyle = "rgba(0,0,0,0.7)";
@@ -271,7 +291,6 @@ function drawCombat() {
     }
   }
 
-  // HUD simples
   const stage = STAGES[state.stageIndex];
   ctx.fillStyle = "rgba(15,23,42,0.72)";
   ctx.fillRect(20, 16, 420, 58);
@@ -280,7 +299,7 @@ function drawCombat() {
   ctx.fillText(`FASE ${stage.number}: ${stage.title}`, 34, 42);
   ctx.font = "14px monospace";
   ctx.fillStyle = "#fde047";
-  ctx.fillText(`HP: ${state.player.hp}/${state.player.maxHp}  |  ONDA ${Math.min(state.waveIndex + 1, stage.waves.length)}/${stage.waves.length}`, 34, 62);
+  ctx.fillText(`HP: ${state.player.hp}/${state.player.maxHp} | ONDA ${Math.min(state.waveIndex + 1, stage.waves.length)}/${stage.waves.length}`, 34, 62);
 
   if (state.showGoArrow) {
     ctx.fillStyle = "#fde047";

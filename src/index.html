@@ -3,181 +3,752 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>ToDo Baixada — Arcade 16-Bit</title>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="Beat 'em up 2D 16-bit da família por Baixada, Lapa, Barra, Copacabana, Madureira, Mangueira e Central do Brasil." />
+  <title>ToDo Baixada — Rio 16-Bit Arcade</title>
   <link rel="manifest" href="../manifest.json" />
+  <link rel="icon" type="image/jpeg" href="../assets/portraits/selecao_herois_familia.jpg" />
   <style>
+    :root {
+      --bg: #090d16;
+      --panel: #111827;
+      --panel-2: #0b1220;
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-2: #38bdf8;
+      --border: rgba(148, 163, 184, 0.25);
+    }
+
     * {
       box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
       margin: 0;
       padding: 0;
-      user-select: none;
-      -webkit-user-select: none;
-      touch-action: none;
-    }
-    html, body {
       width: 100%;
       height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       overflow: hidden;
-      background: #070a12;
-      color: #f8fafc;
-      font-family: 'Courier New', Courier, monospace;
     }
-    #rotate-warn {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 200;
-      background: #070a12;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 24px;
-      font-size: 16px;
-    }
-    @media (orientation: portrait) and (max-width: 900px) {
-      #rotate-warn { display: flex; }
-    }
-    #game-wrap {
+
+    #app {
       position: relative;
       width: 100vw;
       height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #05070e;
+      background: radial-gradient(circle at 50% 25%, #1e293b 0%, var(--bg) 72%);
     }
-    canvas#gameCanvas {
+
+    #gameCanvas {
       width: 100%;
       height: 100%;
-      object-fit: contain;
+      max-width: 1280px;
+      max-height: 720px;
+      aspect-ratio: 16 / 9;
+      background: #05080f;
+      border: 1px solid var(--border);
       image-rendering: pixelated;
-      background: #0f172a;
+      image-rendering: crisp-edges;
+      display: block;
     }
-    #top-bar {
+
+    .hud {
       position: fixed;
       top: 10px;
-      left: 14px;
-      right: 14px;
+      left: 10px;
+      right: 10px;
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      z-index: 60;
+      align-items: flex-start;
+      gap: 12px;
       pointer-events: none;
-      font-size: 12px;
-      color: #fbbf24;
-      text-shadow: 0 2px 4px #000;
+      z-index: 10;
     }
-    .touch-ui {
+
+    .hud-box {
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .hud-actions {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    button {
+      background: var(--panel);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+    }
+
+    #overlay {
       position: fixed;
       inset: 0;
-      pointer-events: none;
-      z-index: 100;
-    }
-    #stick-zone {
-      position: absolute;
-      bottom: 20px;
-      left: 20px;
-      width: 124px;
-      height: 124px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.08);
-      border: 2px solid rgba(255, 255, 255, 0.28);
-      pointer-events: auto;
+      background: rgba(9, 13, 22, 0.93);
       display: flex;
       align-items: center;
       justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+      z-index: 20;
     }
-    #stick-knob {
-      width: 50px;
-      height: 50px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #fde047, #eab308);
-      border: 2px solid #fff;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.55);
-      transform: translate(0px, 0px);
-      pointer-events: none;
+
+    #overlay.hidden {
+      display: none;
     }
-    #btn-arma {
-      position: absolute;
-      bottom: 162px;
-      right: 26px;
-      padding: 8px 14px;
-      border-radius: 999px;
-      border: 2px solid rgba(255,255,255,0.75);
-      background: #0f172a;
-      color: #fbbf24;
-      font-weight: 900;
+
+    .card {
+      width: 100%;
+      max-width: 960px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .mode-switch {
+      display: flex;
+      gap: 8px;
+    }
+
+    .mode-btn.active {
+      border-color: var(--accent);
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+    }
+
+    .roster-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .hero-btn {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--panel-2);
+    }
+
+    .hero-btn.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent) inset;
+    }
+
+    .hero-btn strong {
+      display: block;
       font-size: 13px;
-      letter-spacing: 0.5px;
-      box-shadow: 0 3px 0 rgba(0,0,0,0.55);
-      pointer-events: auto;
-      cursor: pointer;
+      margin-bottom: 3px;
     }
-    #btn-arma:active, #btn-arma.pressed {
-      transform: translateY(2px);
-      background: #1e293b;
-      filter: brightness(1.2);
+
+    .hero-btn span {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
     }
-    #pad-xyab {
-      position: absolute;
-      bottom: 18px;
-      right: 20px;
-      width: 158px;
-      height: 136px;
-      pointer-events: auto;
+
+    .campaign-panel {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: var(--panel-2);
+      margin-bottom: 14px;
     }
-    .btn-xyab {
-      position: absolute;
-      width: 54px;
-      height: 54px;
-      border-radius: 50%;
-      border: 2px solid rgba(255,255,255,0.65);
-      font-weight: 900;
-      font-size: 16px;
-      color: #fff;
+
+    .campaign-panel.hidden,
+    .versus-panel.hidden {
+      display: none;
+    }
+
+    .map-header {
       display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
       align-items: center;
-      justify-content: center;
-      box-shadow: 0 4px 0 rgba(0,0,0,0.45);
-      cursor: pointer;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 13px;
     }
-    .btn-xyab:active, .btn-xyab.pressed {
-      transform: translateY(2px);
-      filter: brightness(1.25);
+
+    #mapCanvas {
+      width: 100%;
+      height: auto;
+      max-height: 250px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: block;
+      background: #091322;
     }
-    #btn-y { top: 0; left: 52px; background: #eab308; color: #111; }
-    #btn-x { top: 39px; left: 0; background: #2563eb; }
-    #btn-b { top: 39px; right: 0; background: #dc2626; }
-    #btn-a { bottom: 0; left: 52px; background: #16a34a; }
+
+    .stage-meta {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .versus-panel {
+      border: 1px dashed rgba(56, 189, 248, 0.45);
+      border-radius: 12px;
+      padding: 14px;
+      background: rgba(15, 23, 42, 0.65);
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    select {
+      background: var(--panel-2);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    .touch-controls {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 12px;
+      padding: 0 16px;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .touch-group {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .pad-btn {
+      width: 60px;
+      height: 60px;
+      border-radius: 14px;
+      font-size: 13px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(248, 250, 252, 0.25);
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      .touch-controls {
+        display: flex;
+      }
+    }
+
+    .err-banner {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      background: rgba(127, 29, 29, 0.25);
+      color: #fecaca;
+      font-size: 12px;
+      white-space: pre-wrap;
+      display: none;
+    }
+
+    .err-banner.visible {
+      display: block;
+    }
   </style>
 </head>
 <body>
-  <div id="rotate-warn">
-    Gire o celular para a posição <strong>HORIZONTAL (PAISAGEM)</strong> para jogar ToDo Baixada.
-  </div>
+  <div id="app">
+    <div class="hud">
+      <div class="hud-box">
+        <div><strong>ToDo Baixada</strong> · <span id="hudStage">Aguardando</span></div>
+        <div>Modo: <span id="hudMode">Campanha</span> · Herói: <span id="hudHero">Andersao</span> · HP: <span id="hudHp">100</span> · Arma: <span id="hudWeapon">assinatura</span></div>
+      </div>
+      <div class="hud-actions">
+        <button type="button" id="btnRoster">Opções / Mapa</button>
+        <button type="button" id="btnMute">Áudio: ON</button>
+      </div>
+    </div>
 
-  <div id="top-bar">
-    <span id="hud-stage">TODO BAIXADA — MAPA RIO (CAPITAL + BAIXADA)</span>
-    <span id="hud-info">1P: ANDERSON • [A] ENTRAR / PULO • [B] ESPECIAL</span>
-  </div>
-
-  <div id="game-wrap">
     <canvas id="gameCanvas" width="1280" height="720"></canvas>
+
+    <div class="touch-controls" aria-label="Controles touch">
+      <div class="touch-group">
+        <button type="button" class="pad-btn" data-key="ArrowLeft">◀</button>
+        <button type="button" class="pad-btn" data-key="ArrowRight">▶</button>
+        <button type="button" class="pad-btn" data-key="ArrowUp">▲</button>
+        <button type="button" class="pad-btn" data-key="ArrowDown">▼</button>
+      </div>
+      <div class="touch-group">
+        <button type="button" class="pad-btn" data-key="KeyJ">ATK</button>
+        <button type="button" class="pad-btn" data-key="KeyK">PULO</button>
+        <button type="button" class="pad-btn" data-key="KeyL">ESP</button>
+      </div>
+    </div>
+
+    <div id="overlay">
+      <div class="card">
+        <div class="card-head">
+          <h1>ToDo Baixada — Menu Inicial</h1>
+          <div class="mode-switch">
+            <button type="button" class="mode-btn active" data-mode="campaign">Campanha</button>
+            <button type="button" class="mode-btn" data-mode="versus">Modo Luta (VS)</button>
+          </div>
+        </div>
+
+        <div class="roster-grid" id="rosterGrid">
+          <button type="button" class="hero-btn active" data-hero="andersao">
+            <strong>Andersao</strong>
+            <span>100% Armas · Esp: Chinelada Sônica</span>
+          </button>
+          <button type="button" class="hero-btn" data-hero="pripedra">
+            <strong>PriPedra</strong>
+            <span>100% Força · Esp: Tiro Duplo Acrobático</span>
+          </button>
+          <button type="button" class="hero-btn" data-hero="andressarians">
+            <strong>Andressarian's</strong>
+            <span>Tesoura/Navalha · Esp: Corte Supremo</span>
+          </button>
+          <button type="button" class="hero-btn" data-hero="driellyx">
+            <strong>Driellyx</strong>
+            <span>Muay Thai · Esp: Furacão Muay Thai</span>
+          </button>
+        </div>
+
+        <div class="campaign-panel" id="campaignPanel">
+          <div class="map-header">
+            <strong>Mapa da Campanha (clique no ponto ou selecione abaixo)</strong>
+            <label>
+              Fase:
+              <select id="stageSelect"></select>
+            </label>
+          </div>
+          <canvas id="mapCanvas" width="880" height="250"></canvas>
+          <div class="stage-meta">
+            <span id="stageZone">Zona: -</span>
+            <span id="stageBoss">Chefe: -</span>
+          </div>
+        </div>
+
+        <div class="versus-panel hidden" id="versusPanel">
+          <strong>Modo Luta (estilo Street Fighter)</strong> — Estrutura reservada para a próxima etapa (1v1, rounds, barras de especial e seleção de oponente).
+        </div>
+
+        <div class="row">
+          <span id="statusHint" style="font-size:12px;color:var(--muted);">Teclado: WASD/Setas · J Ataque · K Pulo · L Especial · Enter Inicia</span>
+          <button type="button" id="btnStart">Iniciar Campanha</button>
+        </div>
+
+        <div class="err-banner" id="errBanner"></div>
+      </div>
+    </div>
   </div>
 
-  <div class="touch-ui">
-    <div id="stick-zone" aria-label="Analógico virtual bolinha">
-      <div id="stick-knob"></div>
-    </div>
-    <button type="button" id="btn-arma" aria-label="Trocar arma">ARMA</button>
-    <div id="pad-xyab" aria-label="Botões X, Y, A, B">
-      <button type="button" class="btn-xyab" id="btn-y" data-key="Y">Y</button>
-      <button type="button" class="btn-xyab" id="btn-x" data-key="X">X</button>
-      <button type="button" class="btn-xyab" id="btn-b" data-key="B">B</button>
-      <button type="button" class="btn-xyab" id="btn-a" data-key="A">A</button>
-    </div>
-  </div>
+  <script type="module">
+    import { STAGES } from "./stages/stagesConfig.js";
+    import { SpriteLoader, drawGridFrame } from "./engine/spriteLoader.js";
+    import { CampaignMap } from "./engine/campaignMap.js";
 
-  <script type="module" src="./engine/main.js"></script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const mapCanvas = document.getElementById("mapCanvas");
+    const overlay = document.getElementById("overlay");
+    const errBanner = document.getElementById("errBanner");
+    const stageSelect = document.getElementById("stageSelect");
+    const stageZone = document.getElementById("stageZone");
+    const stageBoss = document.getElementById("stageBoss");
+    const campaignPanel = document.getElementById("campaignPanel");
+    const versusPanel = document.getElementById("versusPanel");
+    const rosterGrid = document.getElementById("rosterGrid");
+    const hudStage = document.getElementById("hudStage");
+    const hudMode = document.getElementById("hudMode");
+    const hudHero = document.getElementById("hudHero");
+    const hudHp = document.getElementById("hudHp");
+    const hudWeapon = document.getElementById("hudWeapon");
+    const btnStart = document.getElementById("btnStart");
+    const btnRoster = document.getElementById("btnRoster");
+    const btnMute = document.getElementById("btnMute");
+
+    const WEAPON_ORDER = ["pistola", "espingarda", "rifle", "assinatura"];
+
+    const state = {
+      running: false,
+      muted: false,
+      mode: "campaign",
+      heroId: "andersao",
+      stageIndex: 0,
+      hp: 100,
+      weaponIndex: 3,
+      ammo: { pistola: 0, espingarda: 0, rifle: 0 },
+      x: 240,
+      z: 560,
+      yOffset: 0,
+      vy: 0,
+      facing: 1,
+      attackTimer: 0,
+      specialCooldown: 0,
+      frame: 0,
+      animTimer: 0,
+      cameraX: 0,
+      loader: null,
+      map: null,
+      audioCtx: null,
+      keys: new Set(),
+      lastTime: performance.now(),
+      accumulator: 0,
+    };
+
+    function showError(msg) {
+      errBanner.textContent = String(msg);
+      errBanner.classList.add("visible");
+      overlay.classList.remove("hidden");
+    }
+
+    window.addEventListener("error", (ev) => {
+      showError(`Erro: ${ev.message || "Falha inesperada"} (${ev.filename || ""}:${ev.lineno || ""})`);
+    });
+
+    window.addEventListener("unhandledrejection", (ev) => {
+      showError(`Promessa rejeitada: ${ev.reason?.message || ev.reason || "Erro"}`);
+    });
+
+    function unlockAudio() {
+      if (state.muted) return;
+      const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextCtor) return;
+      if (!state.audioCtx) state.audioCtx = new AudioContextCtor();
+      if (state.audioCtx.state === "suspended") {
+        state.audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(freq = 220, duration = 0.08) {
+      if (state.muted || !state.audioCtx || state.audioCtx.state !== "running") return;
+      const osc = state.audioCtx.createOscillator();
+      const gain = state.audioCtx.createGain();
+      osc.type = "square";
+      osc.frequency.value = freq;
+      gain.gain.value = 0.04;
+      osc.connect(gain);
+      gain.connect(state.audioCtx.destination);
+      osc.start();
+      osc.stop(state.audioCtx.currentTime + duration);
+    }
+
+    function currentWeapon() {
+      if (state.weaponIndex === 0 && state.ammo.pistola <= 0) state.weaponIndex = 1;
+      if (state.weaponIndex === 1 && state.ammo.espingarda <= 0) state.weaponIndex = 2;
+      if (state.weaponIndex === 2 && state.ammo.rifle <= 0) state.weaponIndex = 3;
+      return WEAPON_ORDER[state.weaponIndex] || "assinatura";
+    }
+
+    function populateStages() {
+      stageSelect.innerHTML = "";
+      (STAGES || []).forEach((st, idx) => {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        opt.textContent = `${st.number || idx + 1} · ${st.title || st.id}`;
+        stageSelect.appendChild(opt);
+      });
+    }
+
+    function setStageIndex(idx) {
+      const total = STAGES?.length || 0;
+      if (!total) return;
+      state.stageIndex = Math.max(0, Math.min(total - 1, Number(idx) || 0));
+      stageSelect.value = String(state.stageIndex);
+      if (state.map) state.map.setSelectedIndex(state.stageIndex);
+      syncHud();
+    }
+
+    function setMode(mode) {
+      state.mode = mode === "versus" ? "versus" : "campaign";
+      document.querySelectorAll(".mode-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.mode === state.mode);
+      });
+      campaignPanel.classList.toggle("hidden", state.mode !== "campaign");
+      versusPanel.classList.toggle("hidden", state.mode !== "versus");
+      btnStart.textContent = state.mode === "campaign" ? "Iniciar Campanha" : "Modo Luta (Em Breve)";
+      syncHud();
+    }
+
+    function syncHud() {
+      const stage = STAGES?.[state.stageIndex];
+      hudStage.textContent = stage ? stage.title : "Fase";
+      hudMode.textContent = state.mode === "campaign" ? "Campanha" : "Modo Luta";
+      hudHero.textContent = state.heroId;
+      hudHp.textContent = String(state.hp);
+      hudWeapon.textContent = currentWeapon();
+      stageZone.textContent = `Zona: ${stage?.zone || stage?.line || "-"}`;
+      stageBoss.textContent = `Chefe: ${stage?.bossName || "-"}`;
+    }
+
+    function bindInputs() {
+      window.addEventListener("keydown", (e) => {
+        unlockAudio();
+        state.keys.add(e.code);
+        if (e.code === "Enter" && !overlay.classList.contains("hidden")) {
+          startGame();
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        state.keys.delete(e.code);
+      });
+
+      document.querySelectorAll(".pad-btn").forEach((btn) => {
+        const code = btn.dataset.key;
+        const press = (ev) => {
+          ev.preventDefault();
+          unlockAudio();
+          state.keys.add(code);
+        };
+        const release = (ev) => {
+          ev.preventDefault();
+          state.keys.delete(code);
+        };
+        btn.addEventListener("pointerdown", press);
+        btn.addEventListener("pointerup", release);
+        btn.addEventListener("pointercancel", release);
+        btn.addEventListener("pointerleave", release);
+      });
+
+      document.querySelectorAll(".mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => setMode(btn.dataset.mode));
+      });
+
+      rosterGrid.addEventListener("click", (e) => {
+        const btn = e.target.closest(".hero-btn");
+        if (!btn) return;
+        state.heroId = btn.dataset.hero;
+        rosterGrid.querySelectorAll(".hero-btn").forEach((el) => el.classList.toggle("active", el === btn));
+        syncHud();
+      });
+
+      stageSelect.addEventListener("change", () => {
+        setStageIndex(Number(stageSelect.value) || 0);
+      });
+
+      btnStart.addEventListener("click", () => {
+        unlockAudio();
+        startGame();
+      });
+
+      btnRoster.addEventListener("click", () => {
+        state.running = false;
+        overlay.classList.remove("hidden");
+        if (state.map) state.map.render();
+      });
+
+      btnMute.addEventListener("click", () => {
+        state.muted = !state.muted;
+        btnMute.textContent = state.muted ? "Áudio: OFF" : "Áudio: ON";
+        if (!state.muted) unlockAudio();
+      });
+    }
+
+    function startGame() {
+      if (state.mode !== "campaign") {
+        showError("Modo Luta (estilo Street Fighter) será implementado na próxima etapa. Selecione Campanha para jogar.");
+        return;
+      }
+      errBanner.classList.remove("visible");
+      overlay.classList.add("hidden");
+      state.running = true;
+      state.x = 240;
+      state.z = 560;
+      state.yOffset = 0;
+      state.vy = 0;
+      state.cameraX = 0;
+      syncHud();
+    }
+
+    function stepSimulation(dt) {
+      const speedX = 240;
+      const speedZ = 145;
+      let moveX = 0;
+      let moveZ = 0;
+
+      if (state.keys.has("KeyA") || state.keys.has("ArrowLeft")) moveX -= 1;
+      if (state.keys.has("KeyD") || state.keys.has("ArrowRight")) moveX += 1;
+      if (state.keys.has("KeyW") || state.keys.has("ArrowUp")) moveZ -= 1;
+      if (state.keys.has("KeyS") || state.keys.has("ArrowDown")) moveZ += 1;
+
+      if (moveX !== 0) state.facing = moveX > 0 ? 1 : -1;
+      state.x = Math.max(80, Math.min(1800, state.x + moveX * speedX * dt));
+      state.z = Math.max(470, Math.min(660, state.z + moveZ * speedZ * dt));
+
+      if ((state.keys.has("KeyK") || state.keys.has("Space")) && state.yOffset === 0) {
+        state.vy = -560;
+        playTone(340, 0.06);
+      }
+
+      if (state.yOffset < 0 || state.vy < 0) {
+        state.vy += 1550 * dt;
+        state.yOffset += state.vy * dt;
+        if (state.yOffset >= 0) {
+          state.yOffset = 0;
+          state.vy = 0;
+        }
+      }
+
+      if (state.keys.has("KeyJ") && state.attackTimer <= 0) {
+        state.attackTimer = 0.22;
+        playTone(190, 0.05);
+      }
+
+      if (state.keys.has("KeyL") && state.specialCooldown <= 0) {
+        state.attackTimer = 0.36;
+        state.specialCooldown = 1.2;
+        playTone(520, 0.14);
+      }
+
+      if (state.attackTimer > 0) state.attackTimer = Math.max(0, state.attackTimer - dt);
+      if (state.specialCooldown > 0) state.specialCooldown = Math.max(0, state.specialCooldown - dt);
+
+      const targetCam = Math.max(0, Math.min(720, state.x - canvas.width * 0.35));
+      state.cameraX += (targetCam - state.cameraX) * Math.min(1, dt * 8);
+
+      state.animTimer += dt;
+      if (state.animTimer >= 0.12) {
+        state.animTimer = 0;
+        state.frame = (state.frame + 1) % 6;
+      }
+
+      syncHud();
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const stage = STAGES?.[state.stageIndex];
+      const stageAssets = state.loader?.getStageAssets?.(stage?.id);
+      const bg = stageAssets?.bg;
+
+      if (bg) {
+        const bgW = canvas.width * 1.5;
+        ctx.drawImage(bg, -state.cameraX, 0, bgW, canvas.height);
+      } else {
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      const screenX = state.x - state.cameraX;
+      const screenY = state.z + state.yOffset;
+
+      ctx.fillStyle = "rgba(0,0,0,0.42)";
+      ctx.beginPath();
+      ctx.ellipse(screenX, state.z + 4, 34, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const heroEntry = state.loader?.getHeroSprite?.(state.heroId);
+      const drewSprite = heroEntry?.source
+        ? drawGridFrame(
+            ctx,
+            heroEntry.source,
+            6,
+            6,
+            state.frame,
+            screenX - 64,
+            screenY - 120,
+            128,
+            128,
+            state.facing < 0
+          )
+        : false;
+
+      if (!drewSprite) {
+        ctx.fillStyle = "#f59e0b";
+        ctx.fillRect(screenX - 24, screenY - 96, 48, 96);
+      }
+    }
+
+    function loop(now) {
+      const FIXED_DT = 1 / 60;
+      const frameDt = Math.min(0.05, (now - state.lastTime) / 1000);
+      state.lastTime = now;
+
+      if (state.running) {
+        state.accumulator += frameDt;
+        while (state.accumulator >= FIXED_DT) {
+          stepSimulation(FIXED_DT);
+          state.accumulator -= FIXED_DT;
+        }
+      }
+
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    async function init() {
+      populateStages();
+      state.map = new CampaignMap(mapCanvas, STAGES, (idx) => setStageIndex(idx));
+      setStageIndex(0);
+      setMode("campaign");
+      bindInputs();
+
+      try {
+        state.loader = await SpriteLoader.fromManifestUrl("../assets/manifest.assets.json");
+      } catch (err) {
+        showError(`Aviso de manifesto: ${err?.message || err}`);
+      }
+
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(() => {});
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    init();
+  </script>
 </body>
 </html>

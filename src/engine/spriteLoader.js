@@ -1,5 +1,5 @@
-// src/engine/spriteLoader.js
-// Loader de sprites, retratos e cenários compatível com assets/manifest.assets.json (v2.3.0)
+﻿// src/engine/spriteLoader.js
+// Loader de sprites, retratos e cenÃ¡rios compatÃ­vel com assets/manifest.assets.json (v2.3.0)
 
 const DEFAULT_CHROMA = {
   enabled: true,
@@ -24,7 +24,7 @@ function hexToRgb(hex) {
 
 function resolveAssetUrl(basePath, relPath) {
   if (!relPath || typeof relPath !== "string") return null;
-  if (/^(https?:\/\/|data:|blob:|\/|\./i.test(relPath)) return relPath;
+  if (/^(?:https?:\/\/|data:|blob:|\/|\.\.?\/)/i.test(relPath)) return relPath;
   const base = (basePath || "./assets/").endsWith("/")
     ? basePath || "./assets/"
     : `${basePath}/`;
@@ -159,7 +159,7 @@ export class SpriteLoader {
   static async fromManifestUrl(manifestUrl = "./assets/manifest.assets.json") {
     const res = await fetch(manifestUrl, { cache: "no-cache" });
     if (!res.ok) {
-      throw new Error(`Não foi possível ler o manifesto: ${manifestUrl}`);
+      throw new Error(`NÃ£o foi possÃ­vel ler o manifesto: ${manifestUrl}`);
     }
     const manifest = await res.json();
     const loader = new SpriteLoader(manifest);
@@ -244,3 +244,4 @@ export class SpriteLoader {
     await Promise.allSettled(tasks);
   }
 }
+

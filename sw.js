@@ -1,4 +1,4 @@
-﻿const CACHE_VERSION = "todo-baixada-v2.3.1";
+﻿const CACHE_VERSION = "todo-baixada-v2.3.2";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSETS_CACHE = `${CACHE_VERSION}-assets`;
 const MANIFEST_URL = "./assets/manifest.assets.json";
@@ -41,7 +41,7 @@ function extractAssetUrlsFromManifest(manifest) {
   const urls = new Set(FALLBACK_RIO_ASSETS);
   if (!manifest || typeof manifest !== "object") return Array.from(urls);
 
-  const basePath = manifest.basePath || "./assets/";
+  const basePath = "./assets/";
   const normalize = (relPath) => {
     if (!relPath || typeof relPath !== "string") return null;
     if (relPath.startsWith("./") || relPath.startsWith("/")) return relPath;
@@ -165,3 +165,4 @@ self.addEventListener("fetch", (event) => {
     })
   );
 });
+

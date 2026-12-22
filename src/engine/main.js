@@ -1,4 +1,4 @@
-﻿// src/engine/main.js — ToDo Baixada (v2.3.1)
+// src/engine/main.js — ToDo Baixada (v2.3.1)
 import { STAGES } from "../stages/stagesConfig.js";
 import { SpriteLoader, loadKeyedImage, drawGridFrame } from "./spriteLoader.js";
 import { ScrollingStage } from "./scrollingStage.js";

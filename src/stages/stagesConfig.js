@@ -1,4 +1,4 @@
-﻿// src/stages/stagesConfig.js — Campanha Rio (Capital + Baixada) 16-bit
+// src/stages/stagesConfig.js — Campanha Rio (Capital + Baixada) 16-bit
 export const STAGES = [
   {
     id: "estacoes_trem",

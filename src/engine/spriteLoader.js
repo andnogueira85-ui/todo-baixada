@@ -1,4 +1,4 @@
-﻿@'
+@'
 // src/engine/spriteLoader.js
 // Loader de sprites, retratos e cenarios compativel com assets/manifest.assets.json (v2.3.0)
 

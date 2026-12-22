@@ -1,4 +1,4 @@
-const CACHE_VERSION = "todo-baixada-v2.3.6";
+const CACHE_VERSION = "todo-baixada-v2.3.7";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSETS_CACHE = `${CACHE_VERSION}-assets`;
 const MANIFEST_URL = "./assets/manifest.assets.json";

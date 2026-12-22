@@ -1,4 +1,3 @@
-@'
 // src/engine/spriteLoader.js
 // Loader de sprites, retratos e cenarios compativel com assets/manifest.assets.json (v2.3.0)
 
@@ -294,12 +293,3 @@ export class SpriteLoader {
     };
   }
 }
-'@ | Set-Content -Path .\src\engine\spriteLoader.js -Encoding UTF8
-
-# Bump simples no sw.js para forcar atualizacao do cache no navegador
-(Get-Content .\sw.js -Raw) -replace 'todo-baixada-v2\.3\.2', 'todo-baixada-v2.3.3' | Set-Content -Path .\sw.js -Encoding UTF8
-
-git add .\src\engine\spriteLoader.js .\sw.js
-git status --short
-git commit -m "fix(spriteLoader): padroniza chroma/getters, trata falha de canvas e bump sw v2.3.3"
-git push origin main

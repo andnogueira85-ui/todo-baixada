@@ -1,9 +1,9 @@
-{
+﻿{
   "$schema": "./schemas/assets-manifest.schema.json",
   "version": "2.3.0",
   "project": "ToDo Baixada",
   "style": "16-bit CPS-1/CPS-2 arcade pixel art",
-  "basePath": "./assets/",
+  "basePath": "../assets/",
   "chromaKey": {
     "enabled": true,
     "hex": "#FF00FF",
@@ -79,50 +79,14 @@
     "arsenalAndItems": "sprites/sprite_arsenal_logan2013_itens_vfx.jpg"
   },
   "stages": {
-    "baixada_corredor": {
-      "bg": "stages/stage_gramacho_bg.jpg",
-      "intro": null,
-      "transitionNext": null
-    },
-    "duque_de_caxias": {
-      "bg": "stages/stage_duque_caxias_bg.jpg",
-      "intro": null,
-      "transitionNext": null
-    },
-    "corte_oito": {
-      "bg": "stages/stage_corte_oito_bg.jpg",
-      "intro": null,
-      "transitionNext": null
-    },
-    "lapa": {
-      "bg": "stages/stage_lapa_bg.jpg",
-      "intro": null,
-      "transitionNext": null
-    },
-    "praia_barra": {
-      "bg": "stages/stage_barra_bg.jpg",
-      "intro": null,
-      "transitionNext": null
-    },
-    "copacabana": {
-      "bg": "stages/stage_copacabana_bg.jpg",
-      "intro": null,
-      "transitionNext": null
-    },
-    "parque_madureira": {
-      "bg": "stages/stage_parque_madureira_bg.jpg",
-      "intro": null,
-      "transitionNext": null
-    },
-    "mangueira": {
-      "bg": "stages/stage_mangueira_bg.jpg",
-      "intro": null,
-      "transitionNext": null
-    },
-    "central_do_brasil": {
-      "bg": "stages/stage_final_central_do_brasil_bg.jpg",
-      "intro": null,
-      "transitionNext": null
-    }
+    "baixada_corredor": { "bg": "stages/stage_gramacho_bg.jpg", "intro": null, "transitionNext": null },
+    "duque_de_caxias": { "bg": "stages/stage_duque_caxias_bg.jpg", "intro": null, "transitionNext": null },
+    "corte_oito": { "bg": "stages/stage_corte_oito_bg.jpg", "intro": null, "transitionNext": null },
+    "lapa": { "bg": "stages/stage_lapa_bg.jpg", "intro": null, "transitionNext": null },
+    "praia_barra": { "bg": "stages/stage_barra_bg.jpg", "intro": null, "transitionNext": null },
+    "copacabana": { "bg": "stages/stage_copacabana_bg.jpg", "intro": null, "transitionNext": null },
+    "parque_madureira": { "bg": "stages/stage_parque_madureira_bg.jpg", "intro": null, "transitionNext": null },
+    "mangueira": { "bg": "stages/stage_mangueira_bg.jpg", "intro": null, "transitionNext": null },
+    "central_do_brasil": { "bg": "stages/stage_final_central_do_brasil_bg.jpg", "intro": null, "transitionNext": null }
   }
 }

@@ -1,4 +1,4 @@
-// src/engine/main.js — ToDo Baixada (v2.3.0)
+﻿// src/engine/main.js — ToDo Baixada (v2.3.1)
 import { STAGES } from "../stages/stagesConfig.js";
 import { SpriteLoader, loadKeyedImage, drawGridFrame } from "./spriteLoader.js";
 import { ScrollingStage } from "./scrollingStage.js";
@@ -23,13 +23,15 @@ const state = {
   waveIndex: 0,
   waveSpawned: false,
   showGoArrow: false,
+  stageClearTimer: 0,
   weaponOrder: ["pistol", "shotgun", "rifle", "melee"],
   weaponIndex: 0,
+  stickVec: { x: 0, y: 0 },
   assets: {
     playerSheet: null,
     enemySheet: null,
-    bossSheet: null,
     autoridadesSheet: null,
+    bossSheet: null,
     stageBgs: {},
   },
   player: {
@@ -63,8 +65,12 @@ function getHud() {
   const infoEl = document.getElementById("hud-info");
   const stage = STAGES[state.stageIndex];
   const weapon = WEAPONS[state.weaponOrder[state.weaponIndex]] || WEAPONS.melee;
-  if (stageEl && stage) stageEl.textContent = `TODO BAIXADA — ${stage.name?.toUpperCase() || stage.id.toUpperCase()}`;
-  if (infoEl) infoEl.textContent = `1P: ANDERSON • ARMA: ${weapon.name.toUpperCase()} • HP: ${Math.max(0, state.player.hp)}`;
+  if (stageEl && stage) {
+    stageEl.textContent = `TODO BAIXADA — ${(stage.title || stage.name || stage.id).toUpperCase()}`;
+  }
+  if (infoEl) {
+    infoEl.textContent = `1P: ANDERSON • ARMA: ${weapon.name.toUpperCase()} • HP: ${Math.max(0, state.player.hp)}`;
+  }
 }
 
 function triggerPlayerAttack() {
@@ -79,7 +85,9 @@ function triggerPlayerAttack() {
   for (const e of state.enemies) {
     const dx = e.x - p.x;
     const dy = Math.abs(e.y - p.y);
-    const inFront = (p.facing > 0 && dx >= -20 && dx <= reachX) || (p.facing < 0 && dx <= 20 && dx >= -reachX);
+    const inFront =
+      (p.facing > 0 && dx >= -20 && dx <= reachX) ||
+      (p.facing < 0 && dx <= 20 && dx >= -reachX);
     if (inFront && dy <= reachY) {
       e.hp -= weapon.dmg || 24;
       e.hurtTimer = 0.22;
@@ -96,6 +104,50 @@ function triggerPlayerJump() {
 function cycleWeapon() {
   state.weaponIndex = (state.weaponIndex + 1) % state.weaponOrder.length;
   getHud();
+}
+
+function bindStick() {
+  const zone = document.getElementById("stick-zone");
+  const knob = document.getElementById("stick-knob");
+  if (!zone || !knob) return;
+
+  const maxR = 38;
+  let activeId = null;
+
+  const updateKnob = (clientX, clientY) => {
+    const rect = zone.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    knob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+    state.stickVec.x = Math.abs(dx) > 6 ? dx / maxR : 0;
+    state.stickVec.y = Math.abs(dy) > 6 ? dy / maxR : 0;
+  };
+
+  zone.addEventListener("pointerdown", (e) => {
+    activeId = e.pointerId;
+    zone.setPointerCapture(activeId);
+    updateKnob(e.clientX, e.clientY);
+  });
+  zone.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== activeId) return;
+    updateKnob(e.clientX, e.clientY);
+  });
+  const reset = (e) => {
+    if (e.pointerId !== activeId) return;
+    activeId = null;
+    knob.style.transform = "translate(0px, 0px)";
+    state.stickVec.x = 0;
+    state.stickVec.y = 0;
+  };
+  zone.addEventListener("pointerup", reset);
+  zone.addEventListener("pointercancel", reset);
 }
 
 function bindControls() {
@@ -118,6 +170,8 @@ function bindControls() {
   btnA?.addEventListener("pointerdown", () => triggerPlayerJump());
   btnB?.addEventListener("pointerdown", () => triggerPlayerAttack());
   btnArma?.addEventListener("pointerdown", () => cycleWeapon());
+
+  bindStick();
 }
 
 async function initAssets() {
@@ -132,10 +186,13 @@ async function initAssets() {
     spriteLoader?.heroSlices?.get("andersao")?.source ||
     (await loadKeyedImage("../assets/sprites/sprite_anderson.jpg", { r: 255, g: 0, b: 255 }, 56));
   state.assets.enemySheet =
-    spriteLoader?.keyedCache?.get("key:./assets/sprites/sprite_inimigos_baixada.jpg:enemies") ||
+    spriteLoader?.keyedCache?.get("key:../assets/sprites/sprite_inimigos_baixada.jpg:enemies") ||
     (await loadKeyedImage("../assets/sprites/sprite_inimigos_baixada.jpg", { r: 255, g: 0, b: 255 }, 56));
+  state.assets.autoridadesSheet =
+    spriteLoader?.keyedCache?.get("key:../assets/sprites/sprite_inimigos_autoridades.jpg:enemiesAuthorities") ||
+    (await loadKeyedImage("../assets/sprites/sprite_inimigos_autoridades.jpg", { r: 255, g: 0, b: 255 }, 56));
   state.assets.bossSheet =
-    spriteLoader?.keyedCache?.get("key:./assets/sprites/sprite_chefoes_estacoes.jpg:bosses") ||
+    spriteLoader?.keyedCache?.get("key:../assets/sprites/sprite_chefoes_estacoes.jpg:bosses") ||
     (await loadKeyedImage("../assets/sprites/sprite_chefoes_estacoes.jpg", { r: 255, g: 0, b: 255 }, 56));
 
   for (const st of STAGES || []) {
@@ -153,6 +210,7 @@ function loadStage(index) {
   state.waveIndex = 0;
   state.waveSpawned = false;
   state.showGoArrow = false;
+  state.stageClearTimer = 0;
   state.enemies = [];
   state.player.x = 160;
   state.player.y = 550;
@@ -191,12 +249,14 @@ function update(dt) {
   const stage = STAGES?.[state.stageIndex];
   const currentWave = stage?.waves?.[state.waveIndex];
 
-  let mx = 0;
-  let my = 0;
+  let mx = state.stickVec.x;
+  let my = state.stickVec.y;
   if (state.keys.has("ArrowLeft") || state.keys.has("KeyA")) mx -= 1;
   if (state.keys.has("ArrowRight") || state.keys.has("KeyD")) mx += 1;
   if (state.keys.has("ArrowUp") || state.keys.has("KeyW")) my -= 1;
   if (state.keys.has("ArrowDown") || state.keys.has("KeyS")) my += 1;
+  mx = Math.max(-1, Math.min(1, mx));
+  my = Math.max(-1, Math.min(1, my));
 
   if (mx !== 0) p.facing = mx > 0 ? 1 : -1;
   p.x = Math.max(80, Math.min(3120, p.x + mx * p.speedX * dt));
@@ -210,7 +270,6 @@ function update(dt) {
       p.vz = 0;
     }
   }
-
   p.attackTimer = Math.max(0, p.attackTimer - dt);
   p.invulnTimer = Math.max(0, p.invulnTimer - dt);
   p.animTime += dt;
@@ -231,6 +290,16 @@ function update(dt) {
     state.showGoArrow = true;
     state.waveSpawned = false;
     state.waveIndex += 1;
+    if (stage && state.waveIndex >= (stage.waves?.length || 0)) {
+      state.stageClearTimer = 2.0;
+    }
+  }
+
+  if (state.stageClearTimer > 0) {
+    state.stageClearTimer -= dt;
+    if (state.stageClearTimer <= 0 && state.stageIndex + 1 < STAGES.length) {
+      loadStage(state.stageIndex + 1);
+    }
   }
 
   stageScroll.update(p.x, dt);
@@ -257,6 +326,8 @@ function draw() {
       ? state.assets.playerSheet
       : ent.isBoss
       ? state.assets.bossSheet
+      : ent.sheet === "autoridades"
+      ? state.assets.autoridadesSheet || state.assets.enemySheet
       : state.assets.enemySheet;
 
     if (sheet) {
@@ -271,7 +342,7 @@ function draw() {
   if (state.showGoArrow) {
     ctx.fillStyle = "#fde047";
     ctx.font = "bold 42px Courier New, monospace";
-    ctx.fillText("GO →", VIRTUAL_W - 180, 120);
+    ctx.fillText("GO ->", VIRTUAL_W - 180, 120);
   }
 }
 
@@ -284,6 +355,9 @@ function loop(ts) {
 }
 
 async function boot() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("../sw.js").catch(() => {});
+  }
   bindControls();
   await initAssets();
   loadStage(0);

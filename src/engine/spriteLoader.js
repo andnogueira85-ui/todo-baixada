@@ -1,10 +1,11 @@
-﻿// src/engine/spriteLoader.js
-// Loader de sprites, retratos e cenÃ¡rios compatÃ­vel com assets/manifest.assets.json (v2.3.0)
+﻿@'
+// src/engine/spriteLoader.js
+// Loader de sprites, retratos e cenarios compativel com assets/manifest.assets.json (v2.3.0)
 
 const DEFAULT_CHROMA = {
   enabled: true,
   hex: "#FF00FF",
-  tolerance: 28,
+  tolerance: 36,
 };
 
 function hexToRgb(hex) {
@@ -24,11 +25,12 @@ function hexToRgb(hex) {
 
 function resolveAssetUrl(basePath, relPath) {
   if (!relPath || typeof relPath !== "string") return null;
-  if (/^(?:https?:\/\/|data:|blob:|\/|\.\.?\/)/i.test(relPath)) return relPath;
-  const base = (basePath || "./assets/").endsWith("/")
-    ? basePath || "./assets/"
+  const trimmed = relPath.trim();
+  if (/^(?:https?:\/\/|data:|blob:|\/|\.\.?\/)/i.test(trimmed)) return trimmed;
+  const base = (basePath || "../assets/").endsWith("/")
+    ? basePath || "../assets/"
     : `${basePath}/`;
-  return `${base}${relPath.replace(/^\/+/, "")}`;
+  return `${base}${trimmed.replace(/^\/+/, "")}`;
 }
 
 function loadImage(url) {
@@ -46,40 +48,52 @@ function applyChromaKeyToImage(img, chromaConfig) {
   const cfg = { ...DEFAULT_CHROMA, ...(chromaConfig || {}) };
   if (!cfg.enabled) return img;
 
+  const width = img.naturalWidth || img.width;
+  const height = img.naturalHeight || img.height;
+  if (!width || !height) return img;
+
   const canvas = document.createElement("canvas");
-  canvas.width = img.naturalWidth || img.width;
-  canvas.height = img.naturalHeight || img.height;
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return img;
+
   ctx.drawImage(img, 0, 0);
 
-  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const data = imageData.data;
-  const target = hexToRgb(cfg.hex);
-  const tol = Math.max(0, Number(cfg.tolerance) || 28);
-  const softTol = tol * 1.45;
+  try {
+    const imageData = ctx.getImageData(0, 0, width, height);
+    const data = imageData.data;
+    const target = hexToRgb(cfg.hex);
+    const tol = Math.max(0, Number(cfg.tolerance) || 36);
+    const softTol = tol * 1.45;
 
-  for (let i = 0; i < data.length; i += 4) {
-    const dist = Math.sqrt(
-      (data[i] - target.r) ** 2 +
-      (data[i + 1] - target.g) ** 2 +
-      (data[i + 2] - target.b) ** 2
-    );
-    if (dist <= tol) {
-      data[i + 3] = 0;
-    } else if (dist < softTol) {
-      const alphaFactor = (dist - tol) / (softTol - tol);
-      data[i + 3] = Math.round(data[i + 3] * alphaFactor);
+    for (let i = 0; i < data.length; i += 4) {
+      const dist = Math.hypot(
+        data[i] - target.r,
+        data[i + 1] - target.g,
+        data[i + 2] - target.b
+      );
+      if (dist <= tol) {
+        data[i + 3] = 0;
+      } else if (dist < softTol) {
+        const alphaFactor = (dist - tol) / (softTol - tol);
+        data[i + 3] = Math.round(data[i + 3] * alphaFactor);
+      }
     }
-  }
 
-  ctx.putImageData(imageData, 0, 0);
-  return canvas;
+    ctx.putImageData(imageData, 0, 0);
+    return canvas;
+  } catch (_) {
+    return img;
+  }
 }
 
 function sliceSheetRegion(source, sheetSlice) {
   if (!sheetSlice || !sheetSlice.region) return source;
   const w = source.width;
   const h = source.height;
+  if (!w || !h) return source;
+
   const halfH = Math.floor(h / 2);
   const sy = sheetSlice.region === "bottom" ? halfH : 0;
   const sh = sheetSlice.region === "bottom" ? h - halfH : halfH;
@@ -88,6 +102,8 @@ function sliceSheetRegion(source, sheetSlice) {
   canvas.width = w;
   canvas.height = sh;
   const ctx = canvas.getContext("2d");
+  if (!ctx) return source;
+
   ctx.drawImage(source, 0, sy, w, sh, 0, 0, w, sh);
   return canvas;
 }
@@ -125,11 +141,13 @@ export function loadKeyedImage(src, keyColor = { r: 255, g: 0, b: 255 }, toleran
 }
 
 export function drawGridFrame(ctx, sheet, cols, rows, frameIndex, dx, dy, dw, dh, flipX = false) {
-  if (!sheet) return false;
+  if (!sheet || cols <= 0 || rows <= 0) return false;
   const fw = sheet.width / cols;
   const fh = sheet.height / rows;
-  const col = frameIndex % cols;
-  const row = Math.floor(frameIndex / cols) % rows;
+  const safeIndex = Math.max(0, Number(frameIndex) || 0);
+  const col = safeIndex % cols;
+  const row = Math.floor(safeIndex / cols) % rows;
+
   ctx.save();
   if (flipX) {
     ctx.translate(dx + dw, dy);
@@ -145,21 +163,22 @@ export function drawGridFrame(ctx, sheet, cols, rows, frameIndex, dx, dy, dw, dh
 export class SpriteLoader {
   constructor(manifest = null) {
     this.manifest = manifest;
-    this.basePath = manifest?.basePath || "./assets/";
+    this.basePath = manifest?.basePath || "../assets/";
     this.chromaKey = { ...DEFAULT_CHROMA, ...(manifest?.chromaKey || {}) };
 
     this.rawCache = new Map();
     this.keyedCache = new Map();
+    this.sheets = new Map();
     this.heroSlices = new Map();
     this.stageAssets = new Map();
     this.portraits = new Map();
     this.failedUrls = new Set();
   }
 
-  static async fromManifestUrl(manifestUrl = "./assets/manifest.assets.json") {
+  static async fromManifestUrl(manifestUrl = "../assets/manifest.assets.json") {
     const res = await fetch(manifestUrl, { cache: "no-cache" });
     if (!res.ok) {
-      throw new Error(`NÃ£o foi possÃ­vel ler o manifesto: ${manifestUrl}`);
+      throw new Error(`Nao foi possivel ler o manifesto: ${manifestUrl}`);
     }
     const manifest = await res.json();
     const loader = new SpriteLoader(manifest);
@@ -209,7 +228,11 @@ export class SpriteLoader {
     const extraKeys = ["enemies", "enemiesAuthorities", "bosses", "arsenalAndItems"];
     for (const k of extraKeys) {
       if (m.sprites?.[k]) {
-        tasks.push(this._loadKeyed(m.sprites[k], true, k));
+        tasks.push(
+          this._loadKeyed(m.sprites[k], true, k).then((sheet) => {
+            if (sheet) this.sheets.set(k, sheet);
+          })
+        );
       }
     }
 
@@ -243,5 +266,40 @@ export class SpriteLoader {
 
     await Promise.allSettled(tasks);
   }
-}
 
+  getHeroSprite(heroId) {
+    return this.heroSlices.get(heroId) || null;
+  }
+
+  getSheet(key) {
+    return this.sheets.get(key) || null;
+  }
+
+  getPortrait(key = "rosterSelect") {
+    return this.portraits.get(key) || null;
+  }
+
+  getStageAssets(stageId) {
+    return this.stageAssets.get(stageId) || { bg: null, intro: null, transitionNext: null };
+  }
+
+  getStats() {
+    return {
+      version: this.manifest?.version || "unknown",
+      heroesLoaded: this.heroSlices.size,
+      sheetsLoaded: this.sheets.size,
+      stagesLoaded: this.stageAssets.size,
+      failedCount: this.failedUrls.size,
+      failedUrls: Array.from(this.failedUrls),
+    };
+  }
+}
+'@ | Set-Content -Path .\src\engine\spriteLoader.js -Encoding UTF8
+
+# Bump simples no sw.js para forcar atualizacao do cache no navegador
+(Get-Content .\sw.js -Raw) -replace 'todo-baixada-v2\.3\.2', 'todo-baixada-v2.3.3' | Set-Content -Path .\sw.js -Encoding UTF8
+
+git add .\src\engine\spriteLoader.js .\sw.js
+git status --short
+git commit -m "fix(spriteLoader): padroniza chroma/getters, trata falha de canvas e bump sw v2.3.3"
+git push origin main
